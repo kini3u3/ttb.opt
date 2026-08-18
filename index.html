@@ -1,0 +1,4239 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable Optimizer by kini</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #f0f4f8;
+            padding: 20px;
+            color: #1e293b;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { font-size: 2rem; font-weight: 600; margin-bottom: 0.25rem; color: #0f172a; }
+        .subhead {
+            color: #475569;
+            margin-bottom: 2rem;
+            border-left: 4px solid #f68f3b;
+            padding-left: 1rem;
+            font-size: 1.05rem;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            padding: 1.5rem 1.8rem;
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+        .card-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 1.2rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .search-box {
+            width: 100%;
+            padding: 0.6rem 1rem;
+            border: 1px solid #d1d9e6;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .search-box:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+        .course-list {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        .course-item {
+            border-bottom: 1px solid #e9edf2;
+            padding: 0.5rem 0;
+        }
+        .category-group {
+            margin-bottom: 1rem;
+        }
+        .category-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            padding: 0.5rem 0.2rem;
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: #0f172a;
+            border-bottom: 2px solid #e9edf2;
+            user-select: none;
+        }
+        .category-header:hover {
+            background: #f8fafc;
+            border-radius: 4px;
+        }
+        .category-toggle {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            transition: transform 0.2s;
+        }
+        .category-name {
+            color: #1e293b;
+        }
+        .category-count {
+            font-weight: 400;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .category-details {
+            margin-top: 0.3rem;
+            display: none;
+        }   
+        .category-details.open {
+            display: block;
+        }
+        .course-item:last-child { border-bottom: none; }
+        .course-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            padding: 0.3rem 0;
+            user-select: none;
+        }
+        .course-header input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #3b82f6;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .course-code {
+            font-weight: 600;
+            color: #1e293b;
+            min-width: 90px;
+        }
+        .course-name {
+            color: #334155;
+            font-size: 0.95rem;
+        }
+        .toggle-icon {
+            margin-left: auto;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            transition: transform 0.2s;
+        }
+        .course-details {
+            margin-left: 2.2rem;
+            padding-left: 1rem;
+            border-left: 2px dashed #d1d9e6;
+            margin-top: 0.3rem;
+            display: none;
+        }
+        .course-details.open { display: block; }
+        .type-group {
+            margin: 0.5rem 0 0.8rem 0;
+        }
+        .type-group .type-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #475569;
+            margin-bottom: 0.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .type-group .type-label .badge {
+            background: #e9edf2;
+            padding: 0 0.5rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            color: #475569;
+        }
+        .sub-comp {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            padding: 0.1rem 0;
+            font-size: 0.85rem;
+        }
+        .sub-comp input[type="radio"] {
+            width: 15px;
+            height: 15px;
+            accent-color: #3b82f6;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 0.1rem;
+        }
+        .sub-comp input[type="radio"]:disabled {
+            accent-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .sub-comp .info {
+            color: #475569;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+        }
+        .sub-comp .info .time-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.2rem 0.8rem;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .sub-comp .info .time-row .time {
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 0 0.3rem;
+            border-radius: 3px;
+        }
+        .sub-comp .info .label-main {
+            font-weight: 500;
+            color: #0f172a;
+        }
+        .disabled-text { color: #94a3b8; }
+        .options-area {
+            margin: 1.5rem 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem 2rem;
+            background: #f8fafc;
+            padding: 1rem 1.2rem;
+            border-radius: 12px;
+            align-items: center;
+        }
+        .options-area label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .options-area input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: #3b82f6;
+            cursor: pointer;
+        }
+        .btn-generate {
+            background: #ffcb1e;
+            color: rgb(33, 8, 8);
+            border: none;
+            padding: 0.7rem 2.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 8px rgba(59,130,246,0.3);
+            margin-top: 0.5rem;
+        }
+        .btn-generate:hover {
+            background: #2563eb;
+            transform: scale(1.02);
+        }
+        .btn-generate:active { transform: scale(0.98); }
+        .result-area { margin-top: 1.5rem; overflow-x: auto; }
+        .timetable {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .timetable th, .timetable td {
+            border: 1px solid #e2e8f0;
+            padding: 0.5rem 0.3rem;
+            text-align: center;
+            vertical-align: middle;
+            min-width: 80px;
+        }
+        .timetable th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .timetable .time-col {
+            background: #f8fafc;
+            font-weight: 500;
+            min-width: 60px;
+        }
+        .timetable .cell-course {
+            background: #eff6ff;
+            border-radius: 0;
+            padding: 0.3rem 0.2rem;
+            font-size: 0.75rem;
+            line-height: 1.3;
+            color: #1e3a8a;
+            height: 100%;
+            min-height: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .timetable .cell-course .code { font-weight: 600; }
+        .timetable .cell-course .detail { font-size: 0.65rem; color: #475569; }
+        .no-result { text-align: center; padding: 2rem; color: #64748b; }
+        .footer { margin-top: 2rem; color: #94a3b8; font-size: 0.8rem; text-align: center; }
+        .course-list::-webkit-scrollbar { width: 5px; }
+        .course-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .course-list::-webkit-scrollbar-track { background: transparent; }
+        .error-msg {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .merged-label {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .merged-label .extra {
+            font-weight: 400;
+            color: #475569;
+            font-size: 0.8rem;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <h1>📅 Timetable Optimizer</h1>
+    <div class="subhead">for ASEIDM Year 1 · Semester 1</div>
+    <div class="main-grid">
+        <div class="card">
+            <div class="card-title">📚 課程清單</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 0.85rem; color: #475569;">🏛️ 所屬書院</span>
+                    <select id="collegeSelect" style="padding: 0.3rem 0.8rem; border-radius: 20px; border: 1px solid #d1d9e6; font-size: 0.85rem; background: white; outline: none; cursor: pointer;">
+                        <option value="">None</option>
+                        <option value="Chung Chi">Chung Chi College</option>
+                        <option value="CW Chu">CW Chu College</option>
+                        <option value="New Asia">New Asia College</option>
+                        <option value="Shaw">Shaw College</option>
+                        <option value="United">United College</option>
+                        <option value="Lee Woo Sing">Lee Woo Sing College</option>
+                        <option value="Woo Yee Sun">Woo Yee Sun College</option>
+                        <option value="Morningside">Morningside College</option>
+                        <option value="S.H. Ho">S.H. Ho College</option>
+                    </select>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span id="selectedCourseCounter" style="font-size: 0.85rem; color: #475569;">選擇上限 <span id="selectedCount">0</span>/10</span>
+            <button id="clearAllBtn" style="background: #fee2e2; border: none; padding: 0.3rem 1rem; border-radius: 20px; color: #991b1b; font-weight: 500; cursor: pointer; font-size: 0.85rem;">🗑️清空選擇</button>
+          </div>
+        </div>
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+              <input type="text" id="searchBox" class="search-box" placeholder="搜尋課程代碼或名稱…" style="flex: 1; margin-bottom: 0;">
+              <button id="searchBtn" style="background: #f5ffe2; border: none; border-radius: 30px; padding: 0 1.2rem; color: white; font-size: 1.2rem; cursor: pointer; white-space: nowrap; transition: 0.2s;">🔍</button>
+            </div>
+            <div id="courseList" class="course-list"></div>
+            <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.5rem; padding: 0.3rem 0.5rem; border-top: 1px dashed #e2e8f0; text-align: center;">
+                ℹ️ 備註：UGEA、UGEC、UGED （四範圍）課程因數量眾多，暫未收錄
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">⚙️ 優化偏好</div>
+            <div class="options-area">
+                <label><input type="checkbox" id="optNo830" checked> 🚫 避開八半堂</label>
+                <label><input type="checkbox" id="optMinFriday"> 📉 優先減少星期五堂</label>
+                <label><input type="checkbox" id="optMinGap"> ⏳ 優先減少天地堂 (減少空堂間隔)</label>
+                <label><input type="checkbox" id="optHideAssembly"> 🙈 隱藏週會</label>
+            </div>
+            <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.5rem;">
+              <button class="btn-generate" id="btnGenerate">生成最佳時間表</button>
+              <button class="btn-generate" id="btnNextScheme" style="background: #9c79ee; display: none;" disabled>▶ 其他方案 (1/5)</button>
+              <button class="btn-generate" id="btnDownload" style="background: #ec73c3; display: none;">📥儲存時間表</button>
+            </div>
+            <div class="result-area" id="resultArea">
+                <div class="no-result">請勾選課程，然後點擊按鈕</div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">點擊課程標題可以展開/折疊 · 同一課程的多個段節合併顯示</div>
+    <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid #e9edf2; text-align: center; font-size: 0.8rem; color: #94a3b8;">
+    製作者：<a href="#" style="color: #3c3c3c; text-decoration: none;">@kini</a> &nbsp;·&nbsp; 資料來源：<a href="https://rgsntl.rgs.cuhk.edu.hk/aqs_prd_applx/Public/tt_dsp_crse_catalog.aspx" target="_blank" style="color: #7baeff; text-decoration: none;">CUHK 課程目錄</a>
+</div>
+</div>
+<script>
+const courseFiles = {
+"MAEG2050.txt": `Robot Development in Practice: From Design to Prototyping
+
+-W01-WKS (9158)
+  We 2:30PM - 4:15PM  |  Mong Man Wai Bldg 705  |  Professor KWOK Ka Wai`,
+
+"GRMD2106.txt": `Introduction to Satellite Design and Application
+
+--LEC (5211)
+  Th 8:30AM - 10:15AM  |  Wong Foo Yuan Bldg LT4  |  Professor MA Peifeng`,
+
+"PHYS1110.txt": `Engineering Physics: Mechanics and Thermodynamics
+
+A-LEC (7042)
+  Mo 9:30AM - 11:15AM  |  Esther Lee Bldg LT2  |  Dr. YIP Long Sang Kenny
+  Mo 9:30AM - 11:15AM  |  Esther Lee Bldg LT2  |  Dr. YIP Long Sang Kenny
+  Th 11:30AM - 12:15PM  |  William M W Mong Eng Bldg LT  |  Dr. YIP Long Sang Kenny
+  Th 11:30AM - 12:15PM  |  William M W Mong Eng Bldg LT  |  Dr. YIP Long Sang Kenny
+
+AE01-EXR (4808)
+  Th 1:30PM - 2:15PM  |  Basic Med Sci Bldg LT  |  Dr. YIP Long Sang Kenny
+  Th 1:30PM - 2:15PM  |  Basic Med Sci Bldg LT  |  Dr. YIP Long Sang Kenny
+
+AE02-EXR (4838)
+  Th 1:30PM - 2:15PM  |  Basic Med Sci Bldg Rm1  |  Dr. YIP Long Sang Kenny
+  Th 1:30PM - 2:15PM  |  Basic Med Sci Bldg Rm1  |  Dr. YIP Long Sang Kenny
+
+AE03-EXR (4840)
+  Th 1:30PM - 2:15PM  |  Chen Kou Bun Bldg UG03  |  Dr. YIP Long Sang Kenny
+  Th 1:30PM - 2:15PM  |  Chen Kou Bun Bldg UG03  |  Dr. YIP Long Sang Kenny
+
+AT01-TUT (4809)
+  Th 12:30PM - 1:15PM  |  Basic Med Sci Bldg LT  |  Dr. YIP Long Sang Kenny
+  Th 12:30PM - 1:15PM  |  Basic Med Sci Bldg LT  |  Dr. YIP Long Sang Kenny
+
+AT02-TUT (4839)
+  Th 12:30PM - 1:15PM  |  Basic Med Sci Bldg Rm1  |  Dr. YIP Long Sang Kenny
+  Th 12:30PM - 1:15PM  |  Basic Med Sci Bldg Rm1  |  Dr. YIP Long Sang Kenny
+
+AT03-TUT (4841)
+  Th 12:30PM - 1:15PM  |  Chen Kou Bun Bldg UG03  |  Dr. YIP Long Sang Kenny
+  Th 12:30PM - 1:15PM  |  Chen Kou Bun Bldg UG03  |  Dr. YIP Long Sang Kenny
+
+B-LEC (7043)
+  Mo 9:30AM - 11:15AM  |  Basic Med Sci Bldg G18  |  Professor HU Chen
+  Mo 9:30AM - 11:15AM  |  Basic Med Sci Bldg G18  |  Professor HU Chen
+  Th 11:30AM - 12:15PM  |  Mong Man Wai Bldg LT2  |  Professor HU Chen
+  Th 11:30AM - 12:15PM  |  Mong Man Wai Bldg LT2  |  Professor HU Chen
+
+BE01-EXR (8325)
+  Th 1:30PM - 2:15PM  |  Science Centre L5  |  Professor HU Chen
+  Th 1:30PM - 2:15PM  |  Science Centre L5  |  Professor HU Chen
+
+BE02-EXR (8369)
+  Th 1:30PM - 2:15PM  |  Mong Man Wai Bldg 702  |  Professor HU Chen
+  Th 1:30PM - 2:15PM  |  Mong Man Wai Bldg 702  |  Professor HU Chen
+
+BE03-EXR (8360)
+  Th 1:30PM - 2:15PM  |  Y.C. Liang Hall 101  |  Professor HU Chen
+  Th 1:30PM - 2:15PM  |  Y.C. Liang Hall 101  |  Professor HU Chen
+
+BT01-TUT (8370)
+  Th 12:30PM - 1:15PM  |  Science Centre L5  |  Professor HU Chen
+  Th 12:30PM - 1:15PM  |  Science Centre L5  |  Professor HU Chen
+
+BT02-TUT (8368)
+  Th 12:30PM - 1:15PM  |  Mong Man Wai Bldg 702  |  Professor HU Chen
+  Th 12:30PM - 1:15PM  |  Mong Man Wai Bldg 702  |  Professor HU Chen
+
+BT03-TUT (8359)
+  Th 12:30PM - 1:15PM  |  Y.C. Liang Hall 101  |  Professor HU Chen
+  Th 12:30PM - 1:15PM  |  Y.C. Liang Hall 101  |  Professor HU Chen
+
+C-LEC (5031)
+  Mo 9:30AM - 11:15AM  |  Esther Lee Bldg LT1  |  Professor Luis Roberto FLORES CASTILLO
+  Mo 9:30AM - 11:15AM  |  Esther Lee Bldg LT1  |  Professor Luis Roberto FLORES CASTILLO
+  Th 11:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT7  |  Professor Luis Roberto FLORES CASTILLO
+  Th 11:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT7  |  Professor Luis Roberto FLORES CASTILLO
+
+CE01-EXR (7633)
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 403  |  Professor Luis Roberto FLORES CASTILLO
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 403  |  Professor Luis Roberto FLORES CASTILLO
+
+CE02-EXR (7634)
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 201  |  Professor Luis Roberto FLORES CASTILLO
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 201  |  Professor Luis Roberto FLORES CASTILLO
+
+CE03-EXR (7635)
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 306  |  Professor Luis Roberto FLORES CASTILLO
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 306  |  Professor Luis Roberto FLORES CASTILLO
+
+CT01-TUT (7630)
+  Th 12:30PM - 1:15PM  |  Yasumoto Int'l Acad Park 403  |  Professor Luis Roberto FLORES CASTILLO
+  Th 12:30PM - 1:15PM  |  Yasumoto Int'l Acad Park 403  |  Professor Luis Roberto FLORES CASTILLO
+
+CT02-TUT (7631)
+  Th 12:30PM - 1:15PM  |  Yasumoto Int'l Acad Park 201  |  Professor Luis Roberto FLORES CASTILLO
+  Th 12:30PM - 1:15PM  |  Yasumoto Int'l Acad Park 201  |  Professor Luis Roberto FLORES CASTILLO
+
+CT03-TUT (7632)
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 306  |  Professor Luis Roberto FLORES CASTILLO
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 306  |  Professor Luis Roberto FLORES CASTILLO
+
+D-LEC (7044)
+  Mo 9:30AM - 11:15AM  |  Esther Lee Bldg LT3  |  Professor LI Yufan
+  Mo 9:30AM - 11:15AM  |  Esther Lee Bldg LT3  |  Professor LI Yufan
+  Th 11:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT6  |  Professor LI Yufan
+  Th 11:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT6  |  Professor LI Yufan
+
+DE01-EXR (7659)
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 405  |  Professor LI Yufan
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 405  |  Professor LI Yufan
+
+DE02-EXR (7660)
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 402  |  Professor LI Yufan
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 402  |  Professor LI Yufan
+
+DE03-EXR (7661)
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 408  |  Professor LI Yufan
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 408  |  Professor LI Yufan
+
+DT01-TUT (7636)
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 405  |  Professor LI Yufan
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 405  |  Professor LI Yufan
+
+DT02-TUT (7637)
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 402  |  Professor LI Yufan
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 402  |  Professor LI Yufan
+
+DT03-TUT (7638)
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 408  |  Professor LI Yufan
+  Th 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 408  |  Professor LI Yufan
+
+E-LEC (7050)
+  Th 11:30AM - 12:15PM  |  Mong Man Wai Bldg LT1  |  Professor CHAN Tsang Keung
+  Th 11:30AM - 12:15PM  |  Mong Man Wai Bldg LT1  |  Professor CHAN Tsang Keung
+  Mo 9:30AM - 11:15AM  |  Mong Man Wai Bldg LT2  |  Professor CHAN Tsang Keung
+  Mo 9:30AM - 11:15AM  |  Mong Man Wai Bldg LT2  |  Professor CHAN Tsang Keung
+
+EE01-EXR (8197)
+  Th 1:30PM - 2:15PM  |  Lady Shaw Bldg LT4  |  Professor CHAN Tsang Keung
+  Th 1:30PM - 2:15PM  |  Lady Shaw Bldg LT4  |  Professor CHAN Tsang Keung
+
+EE02-EXR (4842)
+  Th 1:30PM - 2:15PM  |  Mong Man Wai Bldg 715  |  Professor CHAN Tsang Keung
+  Th 1:30PM - 2:15PM  |  Mong Man Wai Bldg 715  |  Professor CHAN Tsang Keung
+
+EE03-EXR (7663)
+  Th 1:30PM - 2:15PM  |  Chen Kou Bun Bldg UG04  |  Professor CHAN Tsang Keung
+  Th 1:30PM - 2:15PM  |  Chen Kou Bun Bldg UG04  |  Professor CHAN Tsang Keung
+
+ET01-TUT (8196)
+  Th 12:30PM - 1:15PM  |  Lady Shaw Bldg LT4  |  Professor CHAN Tsang Keung
+  Th 12:30PM - 1:15PM  |  Lady Shaw Bldg LT4  |  Professor CHAN Tsang Keung
+
+ET02-TUT (4843)
+  Th 12:30PM - 1:15PM  |  Mong Man Wai Bldg 715  |  Professor CHAN Tsang Keung
+  Th 12:30PM - 1:15PM  |  Mong Man Wai Bldg 715  |  Professor CHAN Tsang Keung
+
+ET03-TUT (7662)
+  Th 12:30PM - 1:15PM  |  Chen Kou Bun Bldg UG04  |  Professor CHAN Tsang Keung
+  Th 12:30PM - 1:15PM  |  Chen Kou Bun Bldg UG04  |  Professor CHAN Tsang Keung
+
+F-LEC (8658)
+  Mo 9:30AM - 11:15AM  |  No Room Required  |  Dr. YIP Long Sang Kenny
+  Mo 9:30AM - 11:15AM  |  No Room Required  |  Dr. YIP Long Sang Kenny
+  Th 11:30AM - 2:15PM  |  No Room Required  |  Dr. YIP Long Sang Kenny
+  Th 11:30AM - 2:15PM  |  No Room Required  |  Dr. YIP Long Sang Kenny`,
+
+"ENGG1125.txt": `Single Variable Calculus for Engineers
+
+A-LEC (9476)
+  Mo 3:30PM - 5:15PM  |  Ho Tim Building B6  |  Professor QIU Shi
+  Mo 3:30PM - 5:15PM  |  Ho Tim Building B6  |  Professor QIU Shi
+  We 9:30AM - 10:15AM  |  Lady Shaw Bldg LT2  |  Professor QIU Shi
+
+AT01-TUT (9490)
+  We 10:30AM - 12:15PM  |  Lady Shaw Bldg LT2  |  Professor QIU Shi
+
+B-LEC (9488)
+  Mo 3:30PM - 5:15PM  |  Li Koon Chun Hall LT1  |  Professor GAO Huxin
+  Mo 3:30PM - 5:15PM  |  Li Koon Chun Hall LT1  |  Professor GAO Huxin
+  We 9:30AM - 10:15AM  |  Lady Shaw Bldg LT5  |  Professor GAO Huxin
+
+BT01-TUT (9492)
+  We 10:30AM - 12:15PM  |  Lady Shaw Bldg LT5  |  Professor GAO Huxin
+
+C-LEC (9477)
+  We 9:30AM - 10:15AM  |  Humanities Building 115  |  Dr. MA Pui Kit
+  Mo 3:30PM - 5:15PM  |  Lady Shaw Bldg C1  |  Dr. MA Pui Kit
+  Mo 3:30PM - 5:15PM  |  Lady Shaw Bldg C1  |  Dr. MA Pui Kit
+
+CT01-TUT (9491)
+  We 10:30AM - 12:15PM  |  Humanities Building 115  |  Dr. MA Pui Kit
+
+D-LEC (5018)
+  Mo 3:30PM - 5:15PM  |  Lady Shaw Bldg C4  |  Dr. PAN Zini
+  Mo 3:30PM - 5:15PM  |  Lady Shaw Bldg C4  |  Dr. PAN Zini
+  We 9:30AM - 10:15AM  |  Humanities Building 12  |  Dr. PAN Zini
+
+DT01-TUT (9494)
+  We 10:30AM - 12:15PM  |  Humanities Building 12  |  Dr. PAN Zini
+
+E-LEC (9489)
+  We 9:30AM - 10:15AM  |  Fung King Hey Bldg Swire Hall1  |  Dr. LAU Alex Siu Hong
+  Mo 3:30PM - 5:15PM  |  Mong Man Wai Bldg 703  |  Dr. LAU Alex Siu Hong
+  Mo 3:30PM - 5:15PM  |  Mong Man Wai Bldg 703  |  Dr. LAU Alex Siu Hong
+
+ET01-TUT (9493)
+  We 10:30AM - 12:15PM  |  Fung King Hey Bldg Swire Hall1  |  Dr. LAU Alex Siu Hong
+
+F-LEC (8656)
+  Mo 3:30PM - 5:15PM  |  No Room Required  |  Staff
+  Mo 3:30PM - 5:15PM  |  No Room Required  |  Staff
+  We 9:30AM - 10:15AM  |  No Room Required  |  Staff
+
+FT01-TUT (8657)
+  We 10:30AM - 12:15PM  |  No Room Required  |  Staff`,
+
+"MATH1520.txt": `University Mathematics for Applications
+
+A-LEC (9747)
+  Mo 12:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. NG Ming Ho
+  Mo 12:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. NG Ming Ho
+  We 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. NG Ming Ho
+
+AT01-TUT (9665)
+  Mo 2:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. NG Ming Ho
+  Mo 2:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. NG Ming Ho
+
+AT02-TUT (9393)
+  We 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. NG Ming Ho
+
+B-LEC (8337)
+  Mo 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT9  |  Dr. CHAN Tsz Lung
+  Mo 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT9  |  Dr. CHAN Tsz Lung
+  We 10:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 507  |  Dr. CHAN Tsz Lung
+
+BT01-TUT (8338)
+  Mo 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT9  |  Dr. CHAN Tsz Lung
+  Mo 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT9  |  Dr. CHAN Tsz Lung
+
+BT02-TUT (8339)
+  We 11:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 507  |  Dr. CHAN Tsz Lung`,
+
+"ENGG1003.txt": `Digital Literacy and Computational Thinking—P
+
+AA-LEC (9120)
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+
+AAL1-LAB (9242)
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+
+AB-LEC (9235)
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C2  |  Dr. CHAU Chuck Jee
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C2  |  Dr. CHAU Chuck Jee
+
+ABL1-LAB (9236)
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C2  |  Dr. CHAU Chuck Jee
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C2  |  Dr. CHAU Chuck Jee
+
+AC-LEC (9238)
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C3  |  Mr. MAK Wai Ho Wallace
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C3  |  Mr. MAK Wai Ho Wallace
+
+ACL1-LAB (9237)
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C3  |  Mr. MAK Wai Ho Wallace
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C3  |  Mr. MAK Wai Ho Wallace
+
+AD-LEC (9553)
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+  Mo 8:30AM - 10:15AM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+
+ADL1-LAB (9547)
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+  Mo 10:30AM - 11:15AM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+
+AE-LEC (9262)
+  We 8:30AM - 10:15AM  |  Lady Shaw Bldg C2  |  Dr. SUM Kwok Wing
+
+AEL1-LAB (9239)
+  We 10:30AM - 11:15AM  |  Lady Shaw Bldg C2  |  Dr. SUM Kwok Wing
+
+AF-LEC (9244)
+  We 8:30AM - 10:15AM  |  Lady Shaw Bldg C3  |  Mr. LEE Ka Kit
+
+AFL1-LAB (9272)
+  We 10:30AM - 11:15AM  |  Lady Shaw Bldg C3  |  Mr. LEE Ka Kit
+
+AG-LEC (9263)
+  We 8:30AM - 10:15AM  |  Lady Shaw Bldg C1  |  Mr. KEUNG Wai Yiu
+
+AGL1-LAB (9240)
+  We 10:30AM - 11:15AM  |  Lady Shaw Bldg C1  |  Mr. KEUNG Wai Yiu
+
+AH-LEC (9243)
+  We 8:30AM - 10:15AM  |  Lady Shaw Bldg C4  |  Mr. MAK Wai Ho Wallace
+
+AHL1-LAB (9312)
+  We 10:30AM - 11:15AM  |  Lady Shaw Bldg C4  |  Mr. MAK Wai Ho Wallace
+
+BA-LEC (9268)
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+
+BAL1-LAB (9264)
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C1  |  Dr. YU Michael Ruisi
+
+BB-LEC (9279)
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C2  |  Dr. TIAN Yusheng
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C2  |  Dr. TIAN Yusheng
+
+BBL1-LAB (9281)
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C2  |  Dr. TIAN Yusheng
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C2  |  Dr. TIAN Yusheng
+
+BC-LEC (9271)
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C3  |  Dr. TSANG Siu Chung
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C3  |  Dr. TSANG Siu Chung
+
+BCL1-LAB (9282)
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C3  |  Dr. TSANG Siu Chung
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C3  |  Dr. TSANG Siu Chung
+
+BD-LEC (8384)
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+  Mo 11:30AM - 1:15PM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+
+BDL1-LAB (8385)
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+  Mo 1:30PM - 2:15PM  |  Lady Shaw Bldg C4  |  Dr. SUM Kwok Wing
+
+BE-LEC (8386)
+  We 11:30AM - 1:15PM  |  Lady Shaw Bldg C1  |  Mr. KEUNG Wai Yiu
+
+BEL1-LAB (8387)
+  We 1:30PM - 2:15PM  |  Lady Shaw Bldg C1  |  Mr. KEUNG Wai Yiu
+
+BF-LEC (9551)
+  We 11:30AM - 1:15PM  |  Lady Shaw Bldg C4  |  Dr. LAI Chi Wai
+
+BFL1-LAB (9539)
+  We 1:30PM - 2:15PM  |  Lady Shaw Bldg C4  |  Dr. LAI Chi Wai
+
+BG-LEC (9270)
+  We 11:30AM - 1:15PM  |  Lady Shaw Bldg C2  |  Dr. LAM Tak Kei
+
+BGL1-LAB (9295)
+  We 1:30PM - 2:15PM  |  Lady Shaw Bldg C2  |  Dr. LAM Tak Kei
+
+BH-LEC (9269)
+  We 11:30AM - 1:15PM  |  Lady Shaw Bldg C3  |  Dr. CHEONG Chi Hong
+
+BHL1-LAB (9265)
+  We 1:30PM - 2:15PM  |  Lady Shaw Bldg C3  |  Dr. CHEONG Chi Hong
+
+BI-LEC (6972)
+  We 11:30AM - 1:15PM  |  Lee Shau Kee Building 514  |  Dr. CHUI Yim Pan
+
+BIL1-LAB (6973)
+  We 1:30PM - 2:15PM  |  Lee Shau Kee Building 514  |  Dr. CHUI Yim Pan
+
+BJ-LEC (8388)
+  We 11:30AM - 1:15PM  |  Lee Shau Kee Building 515  |  Dr. JIANG Yuli
+
+BJL1-LAB (8389)
+  We 1:30PM - 2:15PM  |  Lee Shau Kee Building 515  |  Dr. JIANG Yuli
+
+BK-LEC (9280)
+  Fr 8:30AM - 10:15AM  |  Lady Shaw Bldg C3  |  Dr. SZETO Wai Man
+
+BKL1-LAB (9267)
+  Fr 10:30AM - 11:15AM  |  Lady Shaw Bldg C3  |  Dr. SZETO Wai Man
+
+BL-LEC (9278)
+  Fr 8:30AM - 10:15AM  |  Lady Shaw Bldg C1  |  Dr. CHUI Yim Pan
+
+BLL1-LAB (9266)
+  Fr 10:30AM - 11:15AM  |  Lady Shaw Bldg C1  |  Dr. CHUI Yim Pan
+
+BM-LEC (9277)
+  Fr 8:30AM - 10:15AM  |  Lady Shaw Bldg C4  |  Dr. JIANG Yuli
+
+BML1-LAB (9296)
+  Fr 10:30AM - 11:15AM  |  Lady Shaw Bldg C4  |  Dr. JIANG Yuli
+
+BN-LEC (8390)
+  Fr 8:30AM - 10:15AM  |  Lady Shaw Bldg C2  |  Dr. LO Chun Yeung
+
+BNL1-LAB (8391)
+  Fr 10:30AM - 11:15AM  |  Lady Shaw Bldg C2  |  Dr. LO Chun Yeung
+
+BO-LEC (7103)
+  Mo 11:30AM - 1:15PM  |  Wu Ho Man Yuen Bldg 508  |  Mr. CHEUNG Yuk Kin
+  Mo 11:30AM - 1:15PM  |  Wu Ho Man Yuen Bldg 508  |  Mr. CHEUNG Yuk Kin
+
+BOL1-LAB (7104)
+  Mo 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 508  |  Mr. CHEUNG Yuk Kin
+  Mo 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 508  |  Mr. CHEUNG Yuk Kin
+
+EA-LEC (9241)
+  Tu 10:30AM - 12:15PM  |  Lady Shaw Bldg C3  |  Dr. KAM Ho Chuen
+
+EAL1-LAB (9275)
+  Tu 12:30PM - 1:15PM  |  Lady Shaw Bldg C3  |  Dr. KAM Ho Chuen
+
+EB-LEC (8403)
+  Tu 10:30AM - 12:15PM  |  Lady Shaw Bldg C2  |  Dr. CHEONG Chi Hong
+
+EBL1-LAB (8404)
+  Tu 12:30PM - 1:15PM  |  Lady Shaw Bldg C2  |  Dr. CHEONG Chi Hong
+
+EC-LEC (6969)
+  Tu 10:30AM - 12:15PM  |  Lee Shau Kee Building 514  |  Dr. TSANG Siu Chung
+
+ECL1-LAB (6970)
+  Tu 12:30PM - 1:15PM  |  Lee Shau Kee Building 514  |  Dr. TSANG Siu Chung
+
+ED-LEC (7100)
+  Tu 10:30AM - 12:15PM  |  Lee Shau Kee Building 515  |  Dr. CHAU Chuck Jee
+
+EDL1-LAB (7099)
+  Tu 12:30PM - 1:15PM  |  Lee Shau Kee Building 515  |  Dr. CHAU Chuck Jee
+
+EE-LEC (9273)
+  We 2:30PM - 4:15PM  |  Lady Shaw Bldg C3  |  Dr. WONG Kin Hong
+
+EEL1-LAB (9276)
+  We 4:30PM - 5:15PM  |  Lady Shaw Bldg C3  |  Dr. WONG Kin Hong
+
+EF-LEC (9554)
+  We 2:30PM - 4:15PM  |  Lady Shaw Bldg C4  |  Mr. CHEUNG Yuk Kin
+
+EFL1-LAB (9555)
+  We 4:30PM - 5:15PM  |  Lady Shaw Bldg C4  |  Mr. CHEUNG Yuk Kin
+
+EG-LEC (6788)
+  We 2:30PM - 4:15PM  |  Lady Shaw Bldg LT3  |  Mr. FUNG Ping Fu
+
+EGL1-LAB (6787)
+  We 4:30PM - 5:15PM  |  Lady Shaw Bldg LT3  |  Mr. FUNG Ping Fu`,
+
+"ELTU1001.txt": `Foundation English for University Studies
+
+AAC1-CLW (9106)
+  Mo 12:30PM - 1:15PM  |  Lee Shau Kee Archi Bldg G01  |  Miss NG Choi Ping Martha
+  We 8:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 411  |  Miss NG Choi Ping Martha
+
+ABC1-CLW (9479)
+  Mo 12:30PM - 1:15PM  |  Lee Shau Kee Building 416  |  Mr. CHAN Man Long
+  We 8:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 509  |  Mr. CHAN Man Long
+
+ACC1-CLW (5198)
+  We 8:30AM - 10:15AM  |  T.C. Cheng Bldg 108  |  Staff
+  Mo 12:30PM - 1:15PM  |  William M W Mong Eng Bldg 408  |  Staff
+
+ADC1-CLW (9284)
+  Mo 12:30PM - 1:15PM  |  Lee Shau Kee Building 208  |  Mr. Christopher Mark ROZENDAAL
+  We 8:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 406  |  Mr. Christopher Mark ROZENDAAL
+
+AEC1-CLW (5458)
+  Mo 12:30PM - 1:15PM  |  Lee Shau Kee Building 201  |  Staff
+  We 8:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 501  |  Staff
+
+AFC1-CLW (9768)
+  Mo 12:30PM - 1:15PM  |  Wu Ho Man Yuen Bldg 401  |  Dr. DAI Binbin
+  We 8:30AM - 10:15AM  |  Lee Shau Kee Building 206  |  Dr. DAI Binbin
+
+AHC1-CLW (5555)
+  Mo 1:30PM - 2:15PM  |  Lee Shau Kee Building 410  |  Ms. FONG Yuen Shan
+  We 2:30PM - 4:15PM  |  Wong Foo Yuan Bldg 401  |  Ms. FONG Yuen Shan
+
+AIC1-CLW (7010)
+  We 2:30PM - 4:15PM  |  TBA  |  Staff
+  Mo 1:30PM - 2:15PM  |  TBA  |  Staff
+
+AJC1-CLW (5459)
+  Mo 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 404  |  Miss CHAN Woon Ki
+  We 2:30PM - 4:15PM  |  Lee Shau Kee Building 212  |  Miss CHAN Woon Ki
+
+AKC1-CLW (9634)
+  Mo 1:30PM - 2:15PM  |  Lee Shau Kee Building 201  |  Dr. ZHANG Wenhao
+  We 2:30PM - 4:15PM  |  Lee Shau Kee Building 208  |  Dr. ZHANG Wenhao
+
+ALC1-CLW (5460)
+  Mo 1:30PM - 2:15PM  |  Li Dak Sum Building 214  |  Dr. DAI Binbin
+  We 2:30PM - 4:15PM  |  T.C. Cheng Bldg 104  |  Dr. DAI Binbin
+
+AMC1-CLW (7009)
+  We 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 403  |  Mr. Michail SIVVAS
+  Mo 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 402  |  Mr. Michail SIVVAS
+
+ANC1-CLW (5325)
+  Mo 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 508  |  Mr. Peter Trent ANDREWS
+  We 2:30PM - 4:15PM  |  Lee Shau Kee Building 416  |  Mr. Peter Trent ANDREWS
+
+AOC1-CLW (5859)
+  Mo 1:30PM - 2:15PM  |  Lee Shau Kee Building 208  |  Mr. Thomas Michael HOPPER
+  We 2:30PM - 4:15PM  |  Li Dak Sum Building 218  |  Mr. Thomas Michael HOPPER
+
+APC1-CLW (9058)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 411  |  Ms. LAM Tsui Shan
+  We 1:30PM - 2:15PM  |  Lee Shau Kee Building 204  |  Ms. LAM Tsui Shan
+
+AQC1-CLW (5475)
+  Mo 2:30PM - 4:15PM  |  Lee Shau Kee Building 410  |  Ms. FONG Yuen Shan
+  We 1:30PM - 2:15PM  |  Wong Foo Yuan Bldg 401  |  Ms. FONG Yuen Shan
+
+ARC1-CLW (5153)
+  We 1:30PM - 2:15PM  |  Wong Foo Yuan Bldg UG01  |  Mr. LEUNG Chun Wai
+  Mo 2:30PM - 4:15PM  |  Mong Man Wai Bldg 702  |  Mr. LEUNG Chun Wai
+
+ASC1-CLW (9480)
+  We 1:30PM - 2:15PM  |  Lee Shau Kee Building 212  |  Dr. DAI Binbin
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 406  |  Dr. DAI Binbin
+
+ATC1-CLW (5556)
+  Mo 2:30PM - 4:15PM  |  Lee Shau Kee Building 404  |  Mr. Jonas Thomas KELSCH
+  We 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 506  |  Mr. Jonas Thomas KELSCH
+
+AVC1-CLW (9285)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 407  |  Mr Brian Richard OLSEN
+  We 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 502  |  Mr Brian Richard OLSEN
+
+AWC1-CLW (7105)
+  We 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 201  |  Miss CHAN Tsz Sum
+  Mo 2:30PM - 4:15PM  |  Lee Shau Kee Building 408  |  Miss CHAN Tsz Sum
+
+AXC1-CLW (9597)
+  Mo 2:30PM - 4:15PM  |  T.C. Cheng Bldg 105  |  Staff
+  We 1:30PM - 2:15PM  |  Lee Shau Kee Building 208  |  Staff
+
+CAC1-CLW (5557)
+  We 11:30AM - 12:15PM  |  T.C. Cheng Bldg 207  |  Staff
+  Mo 4:30PM - 6:15PM  |  TBA  |  Staff
+
+CBC1-CLW (9643)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 603  |  Ms. LAI Wing Ying
+  We 11:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 405  |  Ms. LAI Wing Ying
+
+CCC1-CLW (5461)
+  Mo 4:30PM - 6:15PM  |  Lee Shau Kee Building 404  |  Mr. Christopher Mark ROZENDAAL
+  We 11:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 608  |  Mr. Christopher Mark ROZENDAAL
+
+CDC1-CLW (9287)
+  Mo 4:30PM - 6:15PM  |  Lee Shau Kee Building 416  |  Mr. Andrew Brendan O'GORMAN
+  We 11:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 401  |  Mr. Andrew Brendan O'GORMAN
+
+CEC1-CLW (5825)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 404  |  Mr. NIE Yanwei
+  We 11:30AM - 12:15PM  |  Wong Foo Yuan Bldg 405  |  Mr. NIE Yanwei
+
+CFC1-CLW (5199)
+  We 11:30AM - 12:15PM  |  Tsang Shiu Tim Bldg 105  |  Dr. SZETO Ka Sinn
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 605  |  Dr. SZETO Ka Sinn
+
+DAC1-CLW (9718)
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 402  |  Ms. CHAN Wai Ching
+  Tu 9:30AM - 10:15AM  |  Lee Shau Kee Building 201  |  Ms. CHAN Wai Ching
+
+DBC1-CLW (5462)
+  Tu 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 402  |  Mr. Jonathan Christopher STOECKEL
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 607  |  Mr. Jonathan Christopher STOECKEL
+
+DCC1-CLW (8481)
+  Tu 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 607  |  Mr. YUNG Hoi Hei
+  Th 10:30AM - 12:15PM  |  Lee Shau Kee Building 408  |  Mr. YUNG Hoi Hei
+
+DDC1-CLW (9060)
+  Tu 9:30AM - 10:15AM  |  Lee Shau Kee Building 416  |  Mr. WONG Man Him
+  Th 10:30AM - 12:15PM  |  Wong Foo Yuan Bldg 403  |  Mr. WONG Man Him
+
+DEC1-CLW (5463)
+  Tu 9:30AM - 10:15AM  |  Li Dak Sum Building 214  |  Dr. CHOW Pui Lun
+  Th 10:30AM - 12:15PM  |  Lee Shau Kee Building 401  |  Dr. CHOW Pui Lun
+
+DGC1-CLW (5502)
+  Tu 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 605  |  Staff
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 605  |  Staff
+
+DHC1-CLW (5434)
+  Tu 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 603  |  Mr. Andrew Brendan O'GORMAN
+  Th 10:30AM - 12:15PM  |  T.C. Cheng Bldg 109  |  Mr. Andrew Brendan O'GORMAN
+
+DIC1-CLW (6991)
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 503  |  Mr. Michail SIVVAS
+  Tu 9:30AM - 10:15AM  |  Lee Shau Kee Building 404  |  Mr. Michail SIVVAS
+
+DKC1-CLW (7033)
+  Tu 10:30AM - 12:15PM  |  Lee Shau Kee Building 401  |  Ms. Lucie ROGERS
+  Th 9:30AM - 10:15AM  |  T.C. Cheng Bldg 111  |  Ms. Lucie ROGERS
+
+DLC1-CLW (5435)
+  Th 9:30AM - 10:15AM  |  Lee Shau Kee Building 404  |  Dr. TSE Yanne
+  Tu 10:30AM - 12:15PM  |  Wong Foo Yuan Bldg 105  |  Dr. TSE Yanne
+
+DMC1-CLW (5436)
+  Tu 10:30AM - 12:15PM  |  Hui Yeung Shing Bldg 501  |  Dr. ZHANG Wenhao
+  Th 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 502  |  Dr. ZHANG Wenhao
+
+DNC1-CLW (5546)
+  Th 9:30AM - 10:15AM  |  Lee Shau Kee Building 401  |  Ms. LEE Jenna Lara
+  Tu 10:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 502  |  Ms. LEE Jenna Lara
+
+DOC1-CLW (5437)
+  Th 9:30AM - 10:15AM  |  Tsang Shiu Tim Bldg 312  |  Ms. LAI Wing Ying
+  Tu 10:30AM - 12:15PM  |  Esther Lee Bldg 304  |  Ms. LAI Wing Ying
+
+DPC1-CLW (7064)
+  Tu 10:30AM - 12:15PM  |  Lee Shau Kee Building 416  |  Mr. WONG Man Him
+  Th 9:30AM - 10:15AM  |  Wong Foo Yuan Bldg 401  |  Mr. WONG Man Him
+
+DQC1-CLW (9644)
+  Tu 10:30AM - 12:15PM  |  Lee Shau Kee Archi Bldg G02  |  Mr. YUNG Lok Tin Oliver
+  Th 9:30AM - 10:15AM  |  Lee Shau Kee Building 410  |  Mr. YUNG Lok Tin Oliver
+
+DRC1-CLW (5438)
+  Th 9:30AM - 10:15AM  |  Lee Shau Kee Building 416  |  Ms. LAM Tsui Shan
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 608  |  Ms. LAM Tsui Shan
+
+DSC1-CLW (9298)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 404  |  Mr. Jonas Thomas KELSCH
+  Th 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 403  |  Mr. Jonas Thomas KELSCH
+
+DTC1-CLW (9299)
+  Tu 12:30PM - 2:15PM  |  Y.C. Liang Hall G01  |  Dr. CHOW Pui Lun
+  Th 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 401  |  Dr. CHOW Pui Lun
+
+DUC1-CLW (7334)
+  Th 2:30PM - 3:15PM  |  Cheng Yu Tung Building 201  |  Dr. SZETO Ka Sinn
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 407  |  Dr. SZETO Ka Sinn
+
+DVC1-CLW (9141)
+  Th 2:30PM - 3:15PM  |  Chen Kou Bun Bldg UG03  |  Mr. LEUNG Chun Wai
+  Tu 12:30PM - 2:15PM  |  Lee Shau Kee Building 304  |  Mr. LEUNG Chun Wai
+
+DWC1-CLW (5439)
+  Tu 12:30PM - 2:15PM  |  Lee Shau Kee Building 410  |  Mr. NIE Yanwei
+  Th 2:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 401  |  Mr. NIE Yanwei
+
+DXC1-CLW (5154)
+  Tu 12:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 502  |  Ms. LEE Jenna Lara
+  Th 2:30PM - 3:15PM  |  Tsang Shiu Tim Bldg 103  |  Ms. LEE Jenna Lara
+
+DZC1-CLW (9059)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 605  |  Dr. LEE Joyce Lok Hin
+  Th 2:30PM - 3:15PM  |  Lee Shau Kee Building 404  |  Dr. LEE Joyce Lok Hin
+
+EBC1-CLW (9213)
+  Th 2:30PM - 3:15PM  |  Sino Building UG06  |  Miss NG Choi Ping Martha
+  Tu 12:30PM - 2:15PM  |  Lee Shau Kee Building 416  |  Miss NG Choi Ping Martha
+
+EDC1-CLW (9719)
+  Th 2:30PM - 3:15PM  |  Lee Shau Kee Building 201  |  Ms. CHOE Jae Hee
+  Tu 12:30PM - 2:15PM  |  Esther Lee Bldg 303  |  Ms. CHOE Jae Hee
+
+EEC1-CLW (7336)
+  Tu 12:30PM - 2:15PM  |  Lee Shau Kee Building 208  |  Ms. CHAN Wai Ching
+  Th 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 508  |  Ms. CHAN Wai Ching
+
+FAC1-CLW (9635)
+  Tu 2:30PM - 3:15PM  |  Lee Shau Kee Building 410  |  Mr. FUNG Kwok Kin
+  Th 12:30PM - 2:15PM  |  Cheng Yu Tung Building 214  |  Mr. FUNG Kwok Kin
+
+FBC1-CLW (5445)
+  Tu 2:30PM - 3:15PM  |  Esther Lee Bldg 203  |  Ms. CHOE Jae Hee
+  Th 12:30PM - 2:15PM  |  Lee Shau Kee Building 201  |  Ms. CHOE Jae Hee
+
+FCC1-CLW (9286)
+  Tu 2:30PM - 3:15PM  |  Tsang Shiu Tim Bldg 105  |  Dr. TSE Yanne
+  Th 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 406  |  Dr. TSE Yanne
+
+FDC1-CLW (5558)
+  Tu 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 605  |  Dr. LEE Joyce Lok Hin
+  Th 12:30PM - 2:15PM  |  Lee Shau Kee Building 404  |  Dr. LEE Joyce Lok Hin
+
+FEC1-CLW (8488)
+  Tu 2:30PM - 3:15PM  |  Cheng Yu Tung Building 202  |  Staff
+  Th 12:30PM - 2:15PM  |  TBA  |  Staff
+
+FFC1-CLW (9154)
+  Tu 3:30PM - 5:15PM  |  Cheng Yu Tung Building 214  |  Dr. YEUNG Ping Hei
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 607  |  Dr. YEUNG Ping Hei
+
+FGC1-CLW (9481)
+  Th 5:30PM - 6:15PM  |  Cheng Yu Tung Building 201  |  Mr. FUNG Kwok Kin
+  Tu 3:30PM - 5:15PM  |  Lee Shau Kee Building 410  |  Mr. FUNG Kwok Kin
+
+FHC1-CLW (9636)
+  Tu 3:30PM - 5:15PM  |  Wong Foo Yuan Bldg 402  |  Staff
+  Th 5:30PM - 6:15PM  |  Esther Lee Bldg 207  |  Staff
+
+FIC1-CLW (9720)
+  Tu 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 501  |  Mr. YUNG Lok Tin Oliver
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 410  |  Mr. YUNG Lok Tin Oliver
+
+FJC1-CLW (9289)
+  Th 3:30PM - 5:15PM  |  Lee Shau Kee Building 201  |  Ms. Lucie ROGERS
+  Tu 5:30PM - 6:15PM  |  Lee Shau Kee Building 212  |  Ms. Lucie ROGERS
+
+FNC1-CLW (9642)
+  Tu 5:30PM - 6:15PM  |  Lee Shau Kee Building 206  |  Miss CHAN Tsz Sum
+  Th 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 404  |  Miss CHAN Tsz Sum
+
+GAC1-CLW (9440)
+  Mo 12:30PM - 1:15PM  |  Yasumoto Int'l Acad Park 607  |  Staff
+  We 8:30AM - 10:15AM  |  Lee Shau Kee Building 410  |  Staff
+
+GCC1-CLW (7335)
+  Mo 2:30PM - 4:15PM  |  T.C. Cheng Bldg 108  |  Staff
+  We 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 603  |  Staff
+
+GDC1-CLW (9397)
+  We 11:30AM - 12:15PM  |  William M W Mong Eng Bldg 401  |  Staff
+  Mo 4:30PM - 6:15PM  |  Chen Kou Bun Bldg 109  |  Staff
+
+GEC1-CLW (7544)
+  Th 10:30AM - 12:15PM  |  TBA  |  Staff
+  Tu 9:30AM - 10:15AM  |  Lee Shau Kee Building 208  |  Staff
+
+GFC1-CLW (7011)
+  Tu 10:30AM - 12:15PM  |  T.C. Cheng Bldg 103  |  Staff
+  Th 9:30AM - 10:15AM  |  Cheng Yu Tung Building 215  |  Staff
+
+GGC1-CLW (9398)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 502  |  Staff
+  Th 2:30PM - 3:15PM  |  TBA  |  Staff
+
+GHC1-CLW (9399)
+  Tu 5:30PM - 6:15PM  |  Lee Shau Kee Building 514  |  Mr. Thomas Michael HOPPER
+  Th 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 608  |  Mr. Thomas Michael HOPPER
+
+GIC1-CLW (5155)
+  Th 5:30PM - 6:15PM  |  Li Dak Sum Building 218  |  Staff
+  Tu 3:30PM - 5:15PM  |  Esther Lee Bldg 204  |  Staff`,
+
+"PHYS1111.txt": `Introduction to Mechanics, Fluids, and Waves (University Physics I)
+
+A-LEC (9833)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic
+  We 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic
+
+AE01-EXR (9804)
+  We 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 405  |  Dr. TONG Shiu Sing Dominic
+
+AE02-EXR (9803)
+  We 5:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 504  |  Dr. TONG Shiu Sing Dominic
+
+AE03-EXR (5431)
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 504  |  Dr. TONG Shiu Sing Dominic
+  Th 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 504  |  Dr. TONG Shiu Sing Dominic
+
+AE04-EXR (5430)
+  Th 4:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 504  |  Dr. TONG Shiu Sing Dominic
+  Th 4:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 504  |  Dr. TONG Shiu Sing Dominic
+
+AT01-TUT (9845)
+  We 10:30AM - 11:15AM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic`,
+
+"MATH1010.txt": `University Mathematics
+
+A-LEC (9331)
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. SHIU Wai Chee
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. SHIU Wai Chee
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. SHIU Wai Chee
+
+AT01-TUT (9314)
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT8  |  Dr. SHIU Wai Chee
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT8  |  Dr. SHIU Wai Chee
+
+B-LEC (9730)
+  We 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 505  |  Staff
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 405  |  Staff
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 405  |  Staff
+
+BT01-TUT (9731)
+  Th 5:30PM - 6:15PM  |  Lee Shau Kee Archi Bldg G03  |  Staff
+  Th 5:30PM - 6:15PM  |  Lee Shau Kee Archi Bldg G03  |  Staff
+
+C-LEC (9744)
+  Mo 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 405  |  Dr. MAK Hugo Wai Leung
+  Mo 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 405  |  Dr. MAK Hugo Wai Leung
+  We 12:30PM - 1:15PM  |  Lee Shau Kee Archi Bldg G03  |  Dr. MAK Hugo Wai Leung
+
+CT01-TUT (9092)
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 505  |  Dr. MAK Hugo Wai Leung
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 505  |  Dr. MAK Hugo Wai Leung
+
+D-LEC (9743)
+  We 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 505  |  Dr. CHEUNG Leung Fu
+  Mo 2:30PM - 4:15PM  |  Science Centre L2  |  Dr. CHEUNG Leung Fu
+  Mo 2:30PM - 4:15PM  |  Science Centre L2  |  Dr. CHEUNG Leung Fu
+
+DT01-TUT (9745)
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 405  |  Dr. CHEUNG Leung Fu
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 405  |  Dr. CHEUNG Leung Fu
+
+E-LEC (9814)
+  Mo 2:30PM - 4:15PM  |  Esther Lee Bldg LT1  |  Dr. WONG Chak Fu
+  Mo 2:30PM - 4:15PM  |  Esther Lee Bldg LT1  |  Dr. WONG Chak Fu
+  We 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. WONG Chak Fu
+
+ET01-TUT (9819)
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. WONG Chak Fu
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. WONG Chak Fu
+
+F-LEC (5603)
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT8  |  Professor JIN Bangti
+  Th 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT8  |  Professor JIN Bangti
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT4  |  Professor JIN Bangti
+
+FT01-TUT (9746)
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT5  |  Professor JIN Bangti
+  Th 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT5  |  Professor JIN Bangti
+
+G-LEC (5719)
+  We 10:30AM - 11:15AM  |  Yasumoto Int'l Acad Park LT6  |  Dr. MAK Hugo Wai Leung
+  Mo 4:30PM - 6:15PM  |  Sino Building LT2  |  Dr. MAK Hugo Wai Leung
+  Mo 4:30PM - 6:15PM  |  Sino Building LT2  |  Dr. MAK Hugo Wai Leung
+
+GT01-TUT (9496)
+  Th 5:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 505  |  Dr. MAK Hugo Wai Leung
+  Th 5:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 505  |  Dr. MAK Hugo Wai Leung
+
+L-LEC (7221)
+  Tu 10:30AM - 12:15PM  |  No Room Required  |  Staff
+  Th 12:30PM - 2:15PM  |  No Room Required  |  Staff
+  Th 12:30PM - 2:15PM  |  No Room Required  |  Staff
+
+LT01-TUT (7220)
+  Th 5:30PM - 6:15PM  |  No Room Required  |  Staff
+  Th 5:30PM - 6:15PM  |  No Room Required  |  Staff`,
+
+"GESC1240.txt": `Buddhism As Lived: Mind, Body and Contemporary Issues
+
+--LEC (8498)
+  Th 1:30PM - 4:15PM  |  Tsang Shiu Tim Bldg 104  |  Dr TONG Sau Lin`,
+
+"ENGG1110.txt": `Problem Solving By Programming
+
+A-LEC (9700)
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT6  |  Mr. FUNG Ping Fu
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT6  |  Mr. FUNG Ping Fu
+  Th 3:30PM - 4:15PM  |  Lee Shau Kee Building LT2  |  Mr. FUNG Ping Fu
+  Th 3:30PM - 4:15PM  |  Lee Shau Kee Building LT2  |  Mr. FUNG Ping Fu
+
+AL01-LAB (9709)
+  Th 4:30PM - 5:15PM  |  Lee Shau Kee Building LT2  |  Mr. FUNG Ping Fu
+  Th 4:30PM - 5:15PM  |  Lee Shau Kee Building LT2  |  Mr. FUNG Ping Fu
+
+B-LEC (9701)
+  Mo 12:30PM - 2:15PM  |  Sino Building LT2  |  Dr. JIANG Yuli
+  Mo 12:30PM - 2:15PM  |  Sino Building LT2  |  Dr. JIANG Yuli
+  Th 3:30PM - 4:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. JIANG Yuli
+  Th 3:30PM - 4:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. JIANG Yuli
+
+BL01-LAB (9711)
+  Th 4:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. JIANG Yuli
+  Th 4:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. JIANG Yuli
+
+C-LEC (9702)
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. KAM Ho Chuen
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. KAM Ho Chuen
+  Th 3:30PM - 4:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. KAM Ho Chuen
+  Th 3:30PM - 4:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. KAM Ho Chuen
+
+CL01-LAB (9710)
+  Th 4:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. KAM Ho Chuen
+  Th 4:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. KAM Ho Chuen
+
+D-LEC (9577)
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. MA Pui Kit
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. MA Pui Kit
+  Th 3:30PM - 4:15PM  |  Lee Shau Kee Building LT3  |  Dr. MA Pui Kit
+  Th 3:30PM - 4:15PM  |  Lee Shau Kee Building LT3  |  Dr. MA Pui Kit
+
+DL01-LAB (9679)
+  Th 4:30PM - 5:15PM  |  Lee Shau Kee Building LT3  |  Dr. MA Pui Kit
+  Th 4:30PM - 5:15PM  |  Lee Shau Kee Building LT3  |  Dr. MA Pui Kit
+
+E-LEC (9502)
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT3  |  Dr. YIP Kit Sang Danny
+  Mo 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT3  |  Dr. YIP Kit Sang Danny
+  Th 3:30PM - 4:15PM  |  Lee Shau Kee Building LT1  |  Dr. YIP Kit Sang Danny
+  Th 3:30PM - 4:15PM  |  Lee Shau Kee Building LT1  |  Dr. YIP Kit Sang Danny
+
+EL01-LAB (9503)
+  Th 4:30PM - 5:15PM  |  Lee Shau Kee Building LT1  |  Dr. YIP Kit Sang Danny
+  Th 4:30PM - 5:15PM  |  Lee Shau Kee Building LT1  |  Dr. YIP Kit Sang Danny
+
+F-LEC (5308)
+  Mo 12:30PM - 2:15PM  |  Lee Shau Kee Building LT4  |  Dr. YIN Ho Fai Hoover
+  Mo 12:30PM - 2:15PM  |  Lee Shau Kee Building LT4  |  Dr. YIN Ho Fai Hoover
+  Th 3:30PM - 4:15PM  |  Science Centre L1  |  Dr. YIN Ho Fai Hoover
+  Th 3:30PM - 4:15PM  |  Science Centre L1  |  Dr. YIN Ho Fai Hoover
+
+FL01-LAB (8413)
+  Th 4:30PM - 5:15PM  |  Science Centre L1  |  Dr. YIN Ho Fai Hoover
+  Th 4:30PM - 5:15PM  |  Science Centre L1  |  Dr. YIN Ho Fai Hoover`,
+
+"GESC1130.txt": `University and Society
+
+--LEC (9697)
+  Fr 2:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 405  |  Dr. LAU Siu Lun`,
+
+"GESC1160.txt": `Environmental Problems in Hong Kong
+
+--LEC (7478)
+  Fr 3:30PM - 6:15PM  |  Science Centre L4  |  Professor TSANG Ling Ming`,
+
+"PHED1017.txt": `Physical Conditioning (Male)
+
+A-LEC (8822)
+  Mo 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. LIU Xuan
+
+B-LEC (9181)
+  Th 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. LIU Xuan
+
+C-LEC (9176)
+  Fr 8:30AM - 10:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHEUNG Yuk Kit
+
+D-LEC (8775)
+  We 12:30PM - 2:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHEUNG Yuk Kit`,
+
+"PHED1016.txt": `Swimming (Female)
+
+A-LEC (9179)
+  We 8:30AM - 10:15AM  |  Swimming Pool  |  Dr. HON Suet
+  Mo 8:30AM - 10:15AM  |  Swimming Pool  |  Dr. HON Suet
+
+B-LEC (8785)
+  Tu 2:30PM - 4:15PM  |  Swimming Pool  |  Ms. CHEUNG Ka Yee Crystal
+  Fr 8:30AM - 10:15AM  |  Swimming Pool  |  Ms. CHEUNG Ka Yee Crystal
+
+C-LEC (9180)
+  Tu 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. WU Tat Cheung Clement
+  Th 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. WU Tat Cheung Clement
+
+D-LEC (9178)
+  Tu 9:30AM - 11:15AM  |  Swimming Pool  |  Mr. WU Tat Cheung Clement
+  Th 2:30PM - 4:15PM  |  Swimming Pool  |  Mr. WU Tat Cheung Clement`,
+
+"PHED1015.txt": `Swimming (Male)
+
+A-LEC (8947)
+  Th 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. LAM Ho Fung
+  Tu 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. LAM Ho Fung
+
+B-LEC (8782)
+  Mo 2:30PM - 4:15PM  |  Swimming Pool  |  Dr. HO Sze Tak Robin
+  Th 1:30PM - 3:15PM  |  Swimming Pool  |  Dr. HO Sze Tak Robin
+
+C-LEC (8783)
+  We 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. TAM Chi Kin
+  Mo 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. TAM Chi Kin
+
+D-LEC (8784)
+  Fr 9:30AM - 11:15AM  |  Swimming Pool  |  Mr. TAM Chi Kin
+  We 9:30AM - 11:15AM  |  Swimming Pool  |  Mr. TAM Chi Kin
+
+E-LEC (9177)
+  Fr 8:30AM - 10:15AM  |  Swimming Pool  |  Mr. HUI Ka Kit
+  Tu 1:30PM - 3:15PM  |  Swimming Pool  |  Mr. HUI Ka Kit`,
+
+"PHED1010.txt": `Special Physical Education I
+
+--LEC (8884)
+  Fr 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. HON Suet`,
+
+"PHED1370.txt": `Archery
+
+A-LEC (8876)
+  Tu 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Dr. SUN Li
+
+B-LEC (9039)
+  Fr 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. CHAN Jor Shing`,
+
+"PHED1350.txt": `Martial Arts Bing Dao
+
+A-LEC (5131)
+  Mo 10:30AM - 12:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Dr. SUN Li
+
+B-LEC (5130)
+  Mo 1:30PM - 3:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Dr. SUN Li`,
+
+"PHED1330.txt": `Hip-hop Dance
+
+A-LEC (8729)
+  Tu 9:30AM - 11:15AM  |  Multi-purpose Halls,JCPG Hall3  |  Dr. SUN Li
+
+B-LEC (8739)
+  Th 2:30PM - 4:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Dr. SUN Li`,
+
+"PHED1310.txt": `Track and Field
+
+A-LEC (9033)
+  Th 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHAU Wai Po`,
+
+"PHED1220.txt": `Physical Conditioning
+
+A-LEC (9173)
+  We 8:30AM - 10:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. LAM Ho Fung
+
+B-LEC (9031)
+  Mo 10:30AM - 12:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. LAM Ho Fung
+
+C-LEC (9030)
+  Fr 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. LAM Ho Fung
+
+D-LEC (9029)
+  Mo 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. WONG On Tung
+
+E-LEC (9042)
+  Th 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. FONG William Wing Lun
+
+F-LEC (9040)
+  Mo 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. FONG William Wing Lun
+
+G-LEC (8877)
+  Tu 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. TAM Chi Kin
+
+H-LEC (9037)
+  Tu 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. TAM Chi Kin
+
+J-LEC (8874)
+  Th 10:30AM - 12:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. AU YEUNG Ka Hym Calvin
+
+K-LEC (9036)
+  We 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. AU YEUNG Ka Hym Calvin
+
+L-LEC (10121)
+  Th 1:30PM - 3:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. TAM Chi Kin
+
+M-LEC (10123)
+  Tu 12:30PM - 2:15PM  |  Sir Philip Haddon-Cave Sport F  |  Dr. HO Sze Tak Robin`,
+
+"PHED1210.txt": `Tai Chi
+
+B-LEC (8710)
+  Tu 11:30AM - 1:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Dr. LAU Kwok On
+
+C-LEC (8872)
+  Tu 2:30PM - 4:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Dr. LAU Kwok On
+
+M-LEC (10122)
+  Th 12:30PM - 2:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Mr. LAM Ho Fung`,
+
+"PHED1170.txt": `Tennis
+
+A-LEC (8912)
+  Tu 2:30PM - 4:15PM  |  Tennis Court #3, 4, 5  |  Mr. CHEUNG Wai Kit`,
+
+"PHED1300.txt": `Cycling and Fitness
+
+A-LEC (8639)
+  Tu 9:30AM - 11:15AM  |  Covered Playgrd, U Sport Centr  |  Dr. HON Suet`,
+
+"PHED1130.txt": `Modern Dance
+
+A-LEC (8766)
+  We 9:30AM - 11:15AM  |  Multi-purpose Halls,JCPG Hall3  |  Miss MAN Wai Kei
+
+B-LEC (8868)
+  We 11:30AM - 1:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Miss MAN Wai Kei
+
+C-LEC (8741)
+  We 1:30PM - 3:15PM  |  Multi-purpose Halls,JCPG Hall3  |  Miss MAN Wai Kei`,
+
+"PHED1340.txt": `Golf
+
+A-LEC (9186)
+  Mo 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Miss HUANG Minyi
+
+B-LEC (9041)
+  Tu 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. AU YEUNG Ka Hym Calvin`,
+
+"PHED1066.txt": `Yoga (Female)
+
+XA-LEC (8880)
+  Th 9:30AM - 11:15AM  |  Table Tennis Rm, U Sport Centr  |  Dr. HON Suet`,
+
+"PHED1046.txt": `Yoga (Female)
+
+A-LEC (8814)
+  Th 11:30AM - 1:15PM  |  Table Tennis Rm, U Sport Centr  |  Dr. HON Suet`,
+
+"PHED1044.txt": `Table Tennis (Female)
+
+A-LEC (8975)
+  Th 12:30PM - 2:15PM  |  Table Tennis Room, UC  |  Dr. LIU Xuan
+
+B-LEC (8985)
+  Th 2:30PM - 4:15PM  |  Table Tennis Room, UC  |  Ms. CHEUNG Ka Yee Crystal
+
+C-LEC (8986)
+  Mo 10:30AM - 12:15PM  |  Table Tennis Room, UC  |  Ms. CHEUNG Ka Yee Crystal
+
+D-LEC (8987)
+  Mo 2:30PM - 4:15PM  |  Table Tennis Room, UC  |  Ms. CHEUNG Ka Yee Crystal
+
+E-LEC (8988)
+  Tu 10:30AM - 12:15PM  |  Table Tennis Room, UC  |  Mr. LIU Chi Fung
+
+F-LEC (8989)
+  Tu 2:30PM - 4:15PM  |  Table Tennis Room, UC  |  Mr. LIU Chi Fung
+
+G-LEC (8990)
+  Mo 12:30PM - 2:15PM  |  Table Tennis Room, UC  |  Mr. WU Tat Cheung Clement
+
+H-LEC (8811)
+  Tu 12:30PM - 2:15PM  |  Table Tennis Room, UC  |  Mr. CHEUNG Yuk Kit
+
+J-LEC (8789)
+  We 10:30AM - 12:15PM  |  Table Tennis Room, UC  |  Miss MAK Wai Sze Angel
+
+K-LEC (10119)
+  Fr 9:30AM - 11:15AM  |  Table Tennis Room, UC  |  Mr. WU Tat Cheung Clement`,
+
+"PHED1043.txt": `Table Tennis (Male)
+
+A-LEC (8970)
+  Tu 12:30PM - 2:15PM  |  Multi-purpose Sports Hall, SC  |  Mr. LAM Ho Fung
+
+B-LEC (8971)
+  We 12:30PM - 2:15PM  |  Multi-purpose Sports Hall, SC  |  Mr. LAM Ho Fung
+
+C-LEC (8974)
+  Th 2:30PM - 4:15PM  |  Multi-purpose Sports Hall, SC  |  Mr. LAM Kin Wing
+
+D-LEC (8972)
+  Tu 9:30AM - 11:15AM  |  Multi-purpose Sports Hall, SC  |  Mr. CHEUNG Wai Kit
+
+E-LEC (8973)
+  Mo 2:30PM - 4:15PM  |  Multi-purpose Sports Hall, SC  |  Mr. CHEUNG Wai Kit
+
+F-LEC (9014)
+  We 10:30AM - 12:15PM  |  Multi-purpose Sports Hall, SC  |  Dr. LIU Xuan
+
+G-LEC (8794)
+  Mo 9:30AM - 11:15AM  |  Multi-purpose Sports Hall, SC  |  Mr. CHEUNG Yuk Kit
+
+H-LEC (8838)
+  Th 10:30AM - 12:15PM  |  Multi-purpose Sports Hall, SC  |  Mr. CHEUNG Yuk Kit
+
+K-LEC (9013)
+  Tu 2:30PM - 4:15PM  |  Multi-purpose Sports Hall, SC  |  Miss MAK Wai Sze Angel
+
+L-LEC (8709)
+  Fr 9:30AM - 11:15AM  |  Multi-purpose Sports Hall, SC  |  Mr. YUEN Pak Yan`,
+
+"PHED1042.txt": `Badminton (Female)
+
+A-LEC (8967)
+  We 10:30AM - 12:15PM  |  University Gymnasium  |  Mr. HUI Ka Kit
+
+B-LEC (8864)
+  Tu 8:30AM - 10:15AM  |  University Gymnasium  |  Dr. HON Suet
+
+C-LEC (8968)
+  Mo 2:30PM - 4:15PM  |  University Gymnasium  |  Mr. CHENG Yuk Chuen
+
+E-LEC (8969)
+  Th 2:30PM - 4:15PM  |  University Gymnasium  |  Mr. HUI Ka Kit
+
+M-LEC (10115)
+  Th 8:30AM - 10:15AM  |  University Gymnasium  |  Mr. TAM Chi Kin`,
+
+"PHED1041.txt": `Badminton (Male)
+
+A-LEC (8965)
+  Fr 9:30AM - 11:15AM  |  University Gymnasium  |  Mr. CHENG Yuk Chuen
+
+B-LEC (8966)
+  Th 12:30PM - 2:15PM  |  University Gymnasium  |  Mr. HUI Ka Kit
+
+C-LEC (10118)
+  We 12:30PM - 2:15PM  |  University Gymnasium  |  Mr. TAM Chi Kin`,
+
+"PHED1040.txt": `Woodball
+
+A-LEC (9183)
+  We 10:30AM - 12:15PM  |  Sir Philip Haddon-Cave Sport F  |  Miss HUANG Minyi
+
+B-LEC (9182)
+  Th 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Miss HUANG Minyi
+
+C-LEC (9005)
+  Th 8:30AM - 10:15AM  |  Sir Philip Haddon-Cave Sport F  |  Miss HUANG Minyi
+
+D-LEC (9027)
+  We 8:30AM - 10:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. WU Tat Cheung Clement
+
+E-LEC (8859)
+  We 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. WU Tat Cheung Clement`,
+
+"PHED1038.txt": `Soccer (Female)
+
+A-LEC (9006)
+  Mo 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. LIU Chi Fung`,
+
+"PHED1034.txt": `Squash (Female)
+
+A-LEC (8959)
+  Tu 2:30PM - 4:15PM  |  Kwok Sports Bldg Squash Court  |  Dr. LEUNG Fung Lin Elean
+
+B-LEC (9015)
+  Th 9:30AM - 11:15AM  |  Kwok Sports Bldg Squash Court  |  Dr. LEUNG Fung Lin Elean
+
+C-LEC (9009)
+  Th 2:30PM - 4:15PM  |  Kwok Sports Bldg Squash Court  |  Dr. LEUNG Fung Lin Elean
+
+D-LEC (8960)
+  We 12:30PM - 2:15PM  |  Kwok Sports Bldg Squash Court  |  Mr. LAM Kin Wing
+
+E-LEC (8961)
+  Mo 10:30AM - 12:15PM  |  Kwok Sports Bldg Squash Court  |  Miss HUANG Minyi
+
+F-LEC (8801)
+  Fr 9:30AM - 11:15AM  |  Kwok Sports Bldg Squash Court  |  Miss HUANG Minyi
+
+G-LEC (8793)
+  Tu 12:30PM - 2:15PM  |  Kwok Sports Bldg Squash Court  |  Miss HUANG Minyi
+
+H-LEC (9012)
+  Tu 10:30AM - 12:15PM  |  Kwok Sports Bldg Squash Court  |  Dr. NG Siu Kuen
+
+J-LEC (8719)
+  We 10:30AM - 12:15PM  |  Kwok Sports Bldg Squash Court  |  Dr. NG Siu Kuen
+
+K-LEC (8878)
+  We 2:30PM - 4:15PM  |  Kwok Sports Bldg Squash Court  |  Miss MAK Wai Sze Angel`,
+
+"PHED1033.txt": `Squash (Male)
+
+A-LEC (8956)
+  Th 11:30AM - 1:15PM  |  Kwok Sports Bldg Squash Court  |  Mr. LAM Kin Wing
+
+B-LEC (8865)
+  Tu 8:30AM - 10:15AM  |  Kwok Sports Bldg Squash Court  |  Mr. LAM Kin Wing
+
+C-LEC (8957)
+  Mo 12:30PM - 2:15PM  |  Kwok Sports Bldg Squash Court  |  Dr. NG Siu Kuen
+
+D-LEC (8958)
+  Mo 2:30PM - 4:15PM  |  Kwok Sports Bldg Squash Court  |  Dr. NG Siu Kuen
+
+E-LEC (8804)
+  We 8:30AM - 10:15AM  |  Kwok Sports Bldg Squash Court  |  Mr. CHAN Chi Ming`,
+
+"PHED1032.txt": `Tennis (Female)
+
+A-LEC (8953)
+  We 9:30AM - 11:15AM  |  Haddon-Cave Tennis Court # 6,7  |  Mr. LAM Kin Wing
+
+B-LEC (8803)
+  We 8:30AM - 10:15AM  |  Tennis Court #3, 4, 5  |  Mr. CHEUNG Wai Kit
+
+C-LEC (8954)
+  Th 8:30AM - 10:15AM  |  Tennis Court #3, 4, 5  |  Dr. NG Siu Kuen
+
+D-LEC (8955)
+  Tu 2:30PM - 4:15PM  |  Haddon-Cave Tennis Court # 6,7  |  Dr. NG Siu Kuen
+
+E-LEC (8792)
+  Th 2:30PM - 4:15PM  |  Haddon-Cave Tennis Court # 6,7  |  Miss MAK Wai Sze Angel
+
+F-LEC (8718)
+  Th 8:30AM - 10:15AM  |  Haddon-Cave Tennis Court # 6,7  |  Miss MAK Wai Sze Angel`,
+
+"PHED1031.txt": `Tennis (Male)
+
+A-LEC (8949)
+  Fr 9:30AM - 11:15AM  |  Tennis Court #3, 4, 5  |  Mr. LAM Kin Wing
+
+B-LEC (8951)
+  Mo 2:30PM - 4:15PM  |  Tennis Court #3, 4, 5  |  Mr. LAM Kin Wing
+
+C-LEC (8950)
+  Th 2:30PM - 4:15PM  |  Tennis Court #3, 4, 5  |  Mr. CHEUNG Wai Kit
+
+D-LEC (8952)
+  Tu 8:30AM - 10:15AM  |  Tennis Court #3, 4, 5  |  Mr. WONG On Tung
+
+E-LEC (8790)
+  Tu 9:30AM - 11:15AM  |  Haddon-Cave Tennis Court # 6,7  |  Mr. HO Wai Keung
+
+F-LEC (8791)
+  Mo 9:30AM - 11:15AM  |  Tennis Court #3, 4, 5  |  Mr. HO Wai Keung
+
+G-LEC (8903)
+  We 2:30PM - 4:15PM  |  Tennis Court #3, 4, 5  |  Dr. NG Siu Kuen`,
+
+"PHED1030.txt": `Special Physical Education II
+
+--LEC (9088)
+  Fr 8:30AM - 10:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. HON Suet`,
+
+"PHED1029.txt": `Soccer (Male)
+
+A-LEC (8948)
+  We 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Dr. LIU Xuan
+
+B-LEC (9184)
+  Tu 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Dr. LIU Xuan
+
+C-LEC (8934)
+  Fr 8:30AM - 10:15AM  |  Lingnan Stadium, CC College  |  Dr. LIU Xuan
+
+D-LEC (9175)
+  Th 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. LIU Chi Fung
+
+F-LEC (9185)
+  Tu 8:30AM - 10:15AM  |  Lingnan Stadium, CC College  |  Dr. HO Sze Tak Robin
+
+G-LEC (9028)
+  Fr 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. HO Sze Tak Robin
+
+H-LEC (9026)
+  Mo 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. LAI Ka Wing
+
+J-LEC (9032)
+  We 8:30AM - 10:15AM  |  Lingnan Stadium, CC College  |  Mr. LAI Ka Wing
+
+M-LEC (10114)
+  Th 8:30AM - 10:15AM  |  Lingnan Stadium, CC College  |  Mr. LIU Chi Fung`,
+
+"PHED1028.txt": `Handball (Female)
+
+A-LEC (8932)
+  Tu 2:30PM - 4:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. CHAU Wai Po
+
+B-LEC (8933)
+  Tu 12:30PM - 2:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. CHAU Wai Po
+
+C-LEC (8825)
+  Tu 10:30AM - 12:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. FONG William Wing Lun
+
+D-LEC (8940)
+  Tu 8:30AM - 10:15AM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. FONG William Wing Lun
+
+E-LEC (8941)
+  Th 12:30PM - 2:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. LAI Ka Wing
+
+F-LEC (8869)
+  Th 2:30PM - 4:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. LAI Ka Wing`,
+
+"PHED1027.txt": `Handball (Male)
+
+A-LEC (9022)
+  We 8:30AM - 10:15AM  |  Lingnan Stadium, CC College  |  Mr. CHEUNG Tsz Fai
+
+B-LEC (9021)
+  Th 8:30AM - 10:15AM  |  Lingnan Stadium, CC College  |  Mr. CHAU Wai Po
+
+C-LEC (9024)
+  Fr 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. CHAU Wai Po
+
+D-LEC (9023)
+  Th 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. FONG William Wing Lun
+
+E-LEC (9191)
+  We 10:30AM - 12:15PM  |  Lingnan Stadium, CC College  |  Mr. FONG William Wing Lun
+
+F-LEC (9192)
+  Tu 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. LAI Ka Wing
+
+G-LEC (8711)
+  Tu 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. LAI Ka Wing
+
+H-LEC (9025)
+  Mo 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. HUI Ka Kit`,
+
+"PHED1026.txt": `Softball (Female)
+
+A-LEC (8821)
+  Th 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. CHENG Yuk Chuen
+
+B-LEC (8809)
+  Th 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. CHENG Yuk Chuen
+
+D-LEC (9020)
+  We 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. AU YEUNG Ka Hym Calvin
+
+E-LEC (9004)
+  Tu 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. AU YEUNG Ka Hym Calvin
+
+M-LEC (10113)
+  Mo 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. WU Tat Cheung Clement`,
+
+"PHED1025.txt": `Softball (Male)
+
+A-LEC (8820)
+  Mo 2:30PM - 4:15PM  |  Lingnan Stadium, CC College  |  Mr. CHEUNG Yuk Kit
+
+B-LEC (8824)
+  We 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. CHEUNG Yuk Kit
+
+C-LEC (9190)
+  Tu 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. CHAN Chi Ming
+
+D-LEC (9019)
+  Fr 9:30AM - 11:15AM  |  Lingnan Stadium, CC College  |  Mr. CHAN Chi Ming`,
+
+"PHED1024.txt": `Volleyball (Female)
+
+A-LEC (8799)
+  Mo 10:30AM - 12:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. CHEUNG Wai Kit
+
+B-LEC (8800)
+  Th 10:30AM - 12:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. WONG On Tung
+
+C-LEC (8836)
+  We 8:30AM - 10:15AM  |  The Thomas H.C. Cheung Gym, UC  |  Dr. SUN Li
+
+D-LEC (8655)
+  We 10:30AM - 12:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Dr. SUN Li
+
+E-LEC (8721)
+  Mo 12:30PM - 2:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Miss MAK Wai Sze Angel
+
+F-LEC (8720)
+  Mo 2:30PM - 4:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Miss MAK Wai Sze Angel
+
+G-LEC (10117)
+  Fr 9:30AM - 11:15AM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. LIU Chi Fung`,
+
+"PHED1023.txt": `Volleyball (Male)
+
+A-LEC (8810)
+  We 2:30PM - 4:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. WONG On Tung
+
+B-LEC (8651)
+  We 12:30PM - 2:15PM  |  The Thomas H.C. Cheung Gym, UC  |  Mr. LIU Chi Fung`,
+
+"PHED1022.txt": `Basketball (Female)
+
+A-LEC (8939)
+  Tu 10:30AM - 12:15PM  |  New Asia College Gymnasium  |  Ms. CHEUNG Ka Yee Crystal
+
+B-LEC (8806)
+  We 10:30AM - 12:15PM  |  New Asia College Gymnasium  |  Ms. CHEUNG Ka Yee Crystal
+
+C-LEC (8904)
+  Th 8:30AM - 10:15AM  |  New Asia College Gymnasium  |  Ms. CHEUNG Ka Yee Crystal
+
+D-LEC (8819)
+  We 8:30AM - 10:15AM  |  New Asia College Gymnasium  |  Mr. CHENG Yuk Chuen
+
+E-LEC (8839)
+  Mo 10:30AM - 12:15PM  |  New Asia College Gymnasium  |  Mr. AU YEUNG Ka Hym Calvin
+
+F-LEC (8981)
+  Fr 9:30AM - 11:15AM  |  New Asia College Gymnasium  |  Mr. LAI Ka Wing`,
+
+"PHED1021.txt": `Basketball (Male)
+
+A-LEC (8796)
+  Tu 12:30PM - 2:15PM  |  New Asia College Gymnasium  |  Mr. CHEUNG Wai Kit
+
+B-LEC (9008)
+  Th 12:30PM - 2:15PM  |  New Asia College Gymnasium  |  Mr. CHEUNG Wai Kit
+
+C-LEC (8798)
+  Tu 2:30PM - 4:15PM  |  New Asia College Gymnasium  |  Mr. WONG On Tung
+
+D-LEC (8797)
+  Th 2:30PM - 4:15PM  |  New Asia College Gymnasium  |  Mr. WONG On Tung
+
+E-LEC (9007)
+  Th 10:30AM - 12:15PM  |  New Asia College Gymnasium  |  Dr. HO Sze Tak Robin
+
+F-LEC (8938)
+  Mo 8:30AM - 10:15AM  |  New Asia College Gymnasium  |  Mr. AU YEUNG Ka Hym Calvin
+
+G-LEC (8795)
+  Tu 8:30AM - 10:15AM  |  New Asia College Gymnasium  |  Mr. HUI Ka Kit
+
+H-LEC (8787)
+  We 2:30PM - 4:15PM  |  New Asia College Gymnasium  |  Mr. HUI Ka Kit
+
+J-LEC (10116)
+  Mo 12:30PM - 2:15PM  |  New Asia College Gymnasium  |  Mr. CHEUNG Tsz Fai`,
+
+"PHED1018.txt": `Physical Conditioning (Female)
+
+A-LEC (9188)
+  Tu 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHEUNG Tsz Fai
+
+B-LEC (8837)
+  Th 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHEUNG Tsz Fai
+
+C-LEC (9187)
+  Tu 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. HO Wai Keung
+
+D-LEC (8823)
+  Mo 12:30PM - 2:15PM  |  Sir Philip Haddon-Cave Sport F  |  Dr. HO Sze Tak Robin
+
+E-LEC (8807)
+  We 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Dr. HO Sze Tak Robin
+
+G-LEC (9189)
+  Mo 9:30AM - 11:15AM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHAU Wai Po
+
+H-LEC (9193)
+  We 2:30PM - 4:15PM  |  Sir Philip Haddon-Cave Sport F  |  Mr. CHAU Wai Po`,
+
+"GEYS1010.txt": `Creative Social Responsibility and Sustainable Development
+
+--LEC (5732)
+  Fr 3:30PM - 6:15PM  |  Science Centre L1  |  Various Instructors`,
+
+"GEWS1012.txt": `Exploration of Self, University and Hong Kong
+
+--LEC (4999)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building LT4  |  Professor ZHOU Jingying
+
+-T01-TUT (4997)
+  Fr 2:30PM - 5:15PM  |  Y.C. Liang Hall 101  |  Professor ZHOU Jingying
+
+-T02-TUT (4998)
+  Fr 2:30PM - 5:15PM  |  Y.C. Liang Hall G06  |  Staff`,
+
+"GEWS1011.txt": `College Induction Course
+
+--LEC (5850)
+  Fr 2:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT1  |  Professor LIU Yan
+
+-T01-TUT (4983)
+  Fr 2:30PM - 5:15PM  |  William M W Mong Eng Bldg 712  |  Miss CHAN Elaine
+
+-T02-TUT (4984)
+  Fr 2:30PM - 5:15PM  |  William M W Mong Eng Bldg 804  |  Dr. LI Hang
+
+-T03-TUT (4985)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 304  |  Dr. LI Yuk Man
+
+-T04-TUT (4986)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 515  |  Dr. NG Tsz Yan
+
+-T05-TUT (4987)
+  Fr 2:30PM - 5:15PM  |  William M W Mong Eng Bldg 703  |  Dr. POON Hong Kit
+
+-T06-TUT (4988)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 201  |  Dr. SIN Po Yan
+
+-T07-TUT (4989)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 306  |  Dr. TANG Mei Kuen
+
+-T08-TUT (4994)
+  Fr 2:30PM - 5:15PM  |  William M W Mong Eng Bldg 706  |  Dr. YEUNG Hang Mee
+
+-T09-TUT (4995)
+  Fr 2:30PM - 5:15PM  |  William M W Mong Eng Bldg 405  |  Dr. YUEN Siu Hong Johnny
+
+-T10-TUT (4996)
+  Fr 2:30PM - 5:15PM  |  William M W Mong Eng Bldg 803  |  Staff`,
+
+"GEUC1111.txt": `University Life and Learning
+
+--LEC (8637)
+  Fr 1:30PM - 3:15PM  |  No Room Required  |  Professor LEE Hung Kay`,
+
+"GESH1010.txt": `Orientation and Outreach
+
+AW01-WKS (7483)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 403  |  Dr. Lipika Alok CHATTERJEE, Professor WONG Kam Bo
+
+BW01-WKS (7319)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 408  |  Miss NG Ho In, Professor CHENG Hong, Professor LAU Kit Ling
+
+CW01-WKS (5007)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 402  |  Dr. YUEN Chi Lok, Miss NGAI Yuet Ling, Mr. WU Tat Cheung Clement
+
+DW01-WKS (5008)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 505  |  Dr. CHEUNG Sin Ting Juanita, Dr. LAM Yiu Man, Professor LUK Sau Ha
+
+EW01-WKS (7490)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 508  |  Miss CHU Fung Ling, Professor LAU Kwok Chi`,
+
+"GESC1260.txt": `The Hong Kong Story
+
+--LEC (5847)
+  Fr 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park LT8  |  Dr. LEE King Wa`,
+
+"GESC1250.txt": `Startup Exploration
+
+--LEC (9565)
+  Fr 2:30PM - 5:15PM  |  Esther Lee Bldg 206  |  Professor LAM Hiu Fung`,
+
+"GESC1230.txt": `Caring Heart Service Learning
+
+AAJ1-PRJ (8644)
+  Fr 2:30PM - 5:15PM  |  No Room Required  |  Dr. AU Yi Man, Mr. CHAN Ying Kwok Kelvin, Ms. TAM Man Ching
+
+BAJ1-PRJ (7070)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Archi Bldg G03  |  Miss HSU Ka Lam, Mr. MA Kin Wai
+
+CAJ1-PRJ (5972)
+  Th 2:30PM - 5:15PM  |  Lee Shau Kee Building 212  |  Mr. LAM Ting Hin
+
+CBJ1-PRJ (5968)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 514  |  Mr. LAM Ting Hin
+
+DAJ1-PRJ (7810)
+  Mo 3:30PM - 6:15PM  |  Esther Lee Bldg 202  |  Dr. HO Sai Hau, Ms. LI Ching Man
+
+EAJ1-PRJ (8689)
+  Fr 2:30PM - 5:15PM  |  No Room Required  |  Miss TANG Chi Shan
+
+FAJ1-PRJ (5956)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Archi Bldg 211  |  Ms. MA Wai Man Anita
+
+GAJ1-PRJ (7793)
+  Fr 2:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 503  |  Staff
+
+HAJ1-PRJ (7019)
+  Tu 3:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 304  |  Dr. CHAN Ka Ming
+
+KAJ1-PRJ (5973)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 506  |  Ms. CHAU Wing Sze
+
+MAJ1-PRJ (6964)
+  Tu 6:30PM - 9:15PM  |  Cheng Yu Tung Building 203  |  Ms. CHUNG Ho Yan, Ms. LAI Siu Yuk
+
+PAJ1-PRJ (7216)
+  Tu 2:30PM - 5:15PM  |  No Room Required  |  Ms. CHAN Man Hei
+
+QAJ1-PRJ (4980)
+  Th 2:30PM - 5:15PM  |  Lee Shau Kee Archi Bldg 211  |  Ms. CHAU Wing Sze
+
+RAJ1-PRJ (7021)
+  Fr 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 304  |  Dr CHEUNG Pui Kei Eleanor
+
+TAJ1-PRJ (7020)
+  Fr 3:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 301  |  Dr. GAO Xin`,
+
+"GENA1117.txt": `Service Learning - Integrating and Applying STEAM Skills in the Community
+
+A-LEC (9257)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 515  |  Mr. CHOW Cheuk Hei, Mr. CHUNG Chit Tik
+
+B-LEC (6969)
+  We 2:30PM - 5:15PM  |  Lee Shau Kee Building 514  |  Mr. CHOW Cheuk Hei, Mr. CHUNG Chit Tik`,
+
+"GENA1116.txt": `Service Learning – Creating a Better World through Diversity and Inclusion
+
+A-LEC (7027)
+  Mo 10:30AM - 1:15PM  |  Tsang Shiu Tim Bldg 103  |  Staff
+
+B-LEC (8533)
+  Th 3:30PM - 6:15PM  |  Tsang Shiu Tim Bldg 103  |  Staff
+
+C-LEC (9373)
+  Mo 2:30PM - 5:15PM  |  Wong Foo Yuan Bldg UG01  |  Staff
+
+H-LEC (9374)
+  Th 10:30AM - 1:15PM  |  Chen Kou Bun Bldg 109  |  Staff
+
+Q-LEC (5219)
+  Tu 2:30PM - 5:15PM  |  Chen Kou Bun Bldg 122  |  Staff`,
+
+"GENA1115.txt": `Service Learning – Make a Difference to Our Community
+
+A-LEC (7025)
+  Tu 2:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 306  |  Staff
+
+B-LEC (7026)
+  Sa 10:30AM - 1:15PM  |  Wu Ho Man Yuen Bldg 301  |  Staff
+
+C-LEC (5171)
+  Tu 2:30PM - 5:15PM  |  Esther Lee Bldg 308  |  Staff`,
+
+"GENA1114.txt": `Service Learning - Bringing Chinese Culture into Local Community
+
+B-LEC (5953)
+  Th 2:30PM - 5:15PM  |  Esther Lee Bldg 202  |  Mr. WAN Tsz Ki`,
+
+"GENA1112.txt": `Aspects of General Education
+
+--LEC (8883)
+  Fr 3:30PM - 5:15PM  |  Sir Run Run Shaw Hall  |  Professor TSE Wai Kit Wicky`,
+
+"GEMC1001.txt": `Freshman Seminar: Current Dilemmas and Their Histories
+
+--LEC (9835)
+  Fr 2:30PM - 4:15PM  |  Wu Ho Man Yuen Bldg 507  |  Professor Ann Louise HUSS
+
+-T01-TUT (8993)
+  Fr 11:30AM - 1:15PM  |  Morningside College Room 1  |  Professor Ann Louise HUSS
+
+-T02-TUT (8995)
+  Fr 11:30AM - 1:15PM  |  Morningside College Room 2  |  Professor Ann Louise HUSS
+
+-T03-TUT (8891)
+  Fr 11:30AM - 1:15PM  |  Morningside College Room 3  |  Professor Ann Louise HUSS
+
+-T04-TUT (8892)
+  Fr 12:30PM - 2:15PM  |  Morningside College Room 1  |  Professor Ann Louise HUSS
+
+-T05-TUT (8890)
+  Fr 12:30PM - 2:15PM  |  Morningside College Room 2  |  Professor Ann Louise HUSS
+
+-T06-TUT (8994)
+  Fr 12:30PM - 2:15PM  |  Morningside College Room 3  |  Professor Ann Louise HUSS
+
+-X01-WBL (6292)
+  TBA  |  No Room Required  |  Professor Ann Louise HUSS`,
+
+"GECW1010.txt": `University and Society
+
+--LEC (7144)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building LT1  |  Various Instructors
+
+-T01-TUT (7219)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 203  |  Professor Kenneth YOUNG, Professor WONG Suk Ying Veronica
+
+-T02-TUT (6562)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 212  |  Mr. Michael Lane TESSMER, Professor Kenneth YOUNG
+
+-T03-TUT (5327)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 204  |  Dr. YIP Ka Wing, Professor Kenneth YOUNG
+
+-T04-TUT (4958)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 206  |  Professor Kenneth YOUNG, Professor SUN Jin
+
+-T05-TUT (4959)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 202  |  Professor Jack Laurie HARRIS, Professor Kenneth YOUNG
+
+-T06-TUT (7208)
+  Fr 2:30PM - 5:15PM  |  Lee Shau Kee Building 210  |  Dr. HUANG Yu, Professor Kenneth YOUNG`,
+
+"GECC1230.txt": `Learning of Life
+
+--LEC (10127)
+  Fr 2:30PM - 4:15PM  |  No Room Required  |  Staff
+
+A-LEC (4942)
+  Th 9:30AM - 11:15AM  |  TBA  |  Professor CHAN Ka Fu Keith, Professor Raag ROLFSEN
+
+B-LEC (4933)
+  Fr 9:30AM - 11:15AM  |  Esther Lee Bldg LT4  |  Professor CHAN Ka Fu Keith, Professor Raag ROLFSEN
+
+C-LEC (7087)
+  Fr 4:30PM - 6:15PM  |  Esther Lee Bldg LT1  |  Professor CHAN Ka Fu Keith, Professor Raag ROLFSEN`,
+
+"GECC1130.txt": `Idea of a University
+
+--LEC (8693)
+  Fr 2:30PM - 4:15PM  |  Chung Chi College Chapel  |  Professor YAM Cheuk Sing`,
+
+"GRMD2104.txt": `Remote Sensing of Environment
+
+--LEC (8962)
+  We 4:30PM - 6:15PM  |  Esther Lee Bldg LT3  |  Professor MA Peifeng`,
+
+"GRMD2105.txt": `Introduction to GIS
+
+--LEC (7310)
+  Mo 4:30PM - 6:15PM  |  Esther Lee Bldg LT3  |  Professor ZHENG Qiming`,
+
+"GRMD1401.txt": `A World of Diversity
+
+--LEC (9480)
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park LT5  |  Professor LAI Yuk Fo, Professor LEE Wai Ying Joanna
+
+-T01-TUT (6682)
+  TBA  |  TBA  |  Professor LAI Yuk Fo, Professor LEE Wai Ying Joanna`,
+
+"UGFN1000.txt": `In Dialogue with Nature
+
+A-LEC (5793)
+  Fr 1:30PM - 2:15PM  |  Li Koon Chun Hall LT1  |  Dr. YIP Lo Ming
+
+AT01-TUT (9846)
+  Tu 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 509  |  Dr. YIP Lo Ming
+
+AT02-TUT (9847)
+  Tu 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. YIP Lo Ming
+
+AT03-TUT (7507)
+  We 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 508  |  Dr. YIP Lo Ming
+
+AT04-TUT (7508)
+  We 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. YIP Lo Ming
+
+AT05-TUT (5966)
+  Th 9:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 501  |  Dr. YIP Lo Ming
+
+AT06-TUT (5967)
+  Th 11:30AM - 1:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. YIP Lo Ming
+
+B-LEC (9196)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT4  |  Dr. LAI Chi Wai
+
+BT01-TUT (9195)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. LAI Chi Wai
+
+BT02-TUT (9110)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. LAI Chi Wai
+
+BT03-TUT (9121)
+  Tu 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. LAI Chi Wai
+
+BT04-TUT (9260)
+  Tu 3:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. LAI Chi Wai
+
+BT05-TUT (9261)
+  Th 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. LAI Chi Wai
+
+BT06-TUT (9670)
+  Th 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. LAI Chi Wai
+
+C-LEC (5743)
+  Fr 2:30PM - 3:15PM  |  Lee Shau Kee Building LT3  |  Dr. LO Chun Yeung
+
+CT01-TUT (7509)
+  Tu 8:30AM - 10:15AM  |  Yasumoto Int'l Acad Park 510  |  Dr. LO Chun Yeung
+
+CT02-TUT (7510)
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. LO Chun Yeung
+
+CT03-TUT (5609)
+  Tu 1:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. LO Chun Yeung
+
+CT04-TUT (7511)
+  Th 8:30AM - 10:15AM  |  Esther Lee Bldg 305  |  Dr. LO Chun Yeung
+
+CT05-TUT (7512)
+  Th 10:30AM - 12:15PM  |  Esther Lee Bldg 305  |  Dr. LO Chun Yeung
+
+CT06-TUT (5685)
+  Th 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. LO Chun Yeung
+
+D-LEC (7528)
+  Tu 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. WONG Wing Hung
+
+DT01-TUT (7513)
+  Tu 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. WONG Wing Hung
+
+E-LEC (7389)
+  Fr 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park LT4  |  Dr. Klaus John Charles COLANERO
+
+ET01-TUT (7390)
+  Tu 10:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 503  |  Dr. Klaus John Charles COLANERO
+
+ET02-TUT (5566)
+  Tu 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 407  |  Dr. Klaus John Charles COLANERO
+
+ET03-TUT (5564)
+  We 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr. Klaus John Charles COLANERO
+
+ET04-TUT (5565)
+  We 2:30PM - 4:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. Klaus John Charles COLANERO
+
+ET05-TUT (5563)
+  Th 11:30AM - 1:15PM  |  Hui Yeung Shing Bldg G01  |  Dr. Klaus John Charles COLANERO
+
+ET06-TUT (9536)
+  Th 3:30PM - 5:15PM  |  Esther Lee Bldg 206  |  Dr. Klaus John Charles COLANERO
+
+F-LEC (5567)
+  Fr 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. PANG Kam Moon
+
+FT01-TUT (5568)
+  We 8:30AM - 10:15AM  |  Wong Foo Yuan Bldg 603  |  Dr. PANG Kam Moon
+
+FT02-TUT (9841)
+  We 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr. PANG Kam Moon
+
+FT03-TUT (9290)
+  We 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. PANG Kam Moon
+
+FT04-TUT (9292)
+  Th 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 410  |  Dr. PANG Kam Moon
+
+FT05-TUT (5808)
+  Th 2:30PM - 4:15PM  |  Wong Foo Yuan Bldg 603  |  Dr. PANG Kam Moon
+
+FT06-TUT (9388)
+  Fr 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 509  |  Dr. PANG Kam Moon
+
+G-LEC (9836)
+  Tu 12:30PM - 1:15PM  |  Cheng Yu Tung Building 215  |  Dr. WONG Wing Hung
+
+GT01-TUT (9788)
+  Tu 10:30AM - 12:15PM  |  Cheng Yu Tung Building 215  |  Dr. WONG Wing Hung
+
+H-LEC (9763)
+  Fr 2:30PM - 3:15PM  |  Esther Lee Bldg LT2  |  Dr. YU Hiu Yan
+
+HT01-TUT (7529)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr. YU Hiu Yan
+
+HT02-TUT (7530)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr. YU Hiu Yan
+
+HT03-TUT (9790)
+  We 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 511  |  Dr. YU Hiu Yan
+
+HT04-TUT (9787)
+  We 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 511  |  Dr. YU Hiu Yan
+
+HT05-TUT (9791)
+  Th 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. YU Hiu Yan
+
+HT06-TUT (9755)
+  Th 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. YU Hiu Yan
+
+J-LEC (8551)
+  Fr 1:30PM - 2:15PM  |  Lee Shau Kee Archi Bldg G02  |  Dr. WU Jun
+
+JT01-TUT (5649)
+  We 10:30AM - 12:15PM  |  Esther Lee Bldg 303  |  Dr. WU Jun
+
+JT02-TUT (5650)
+  We 1:30PM - 3:15PM  |  Cheng Yu Tung Building 214  |  Dr. WU Jun
+
+L-LEC (5569)
+  Fr 1:30PM - 2:15PM  |  Esther Lee Bldg LT3  |  Dr. LI Ming
+
+LT01-TUT (5570)
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. LI Ming
+
+LT02-TUT (5573)
+  Tu 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 503  |  Dr. LI Ming
+
+LT03-TUT (5572)
+  We 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. LI Ming
+
+LT04-TUT (9797)
+  We 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 401  |  Dr. LI Ming
+
+LT05-TUT (9721)
+  Th 10:30AM - 12:15PM  |  Chen Kou Bun Bldg 122  |  Dr. LI Ming
+
+LT06-TUT (9087)
+  Th 1:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 404  |  Dr. LI Ming
+
+M-LEC (7532)
+  Tu 4:30PM - 5:15PM  |  Hui Yeung Shing Bldg G06  |  Dr. MA Hok Lun
+
+MT01-TUT (7531)
+  Tu 2:30PM - 4:15PM  |  Hui Yeung Shing Bldg G06  |  Dr. MA Hok Lun
+
+N-LEC (9293)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT3  |  Dr. NG Ka Leung
+
+NT01-TUT (9839)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. NG Ka Leung
+
+NT02-TUT (9840)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. NG Ka Leung
+
+NT03-TUT (7533)
+  We 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 510  |  Dr. NG Ka Leung
+
+NT04-TUT (7534)
+  We 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. NG Ka Leung
+
+NT05-TUT (5608)
+  We 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 401  |  Dr. NG Ka Leung
+
+NT06-TUT (9767)
+  Fr 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 510  |  Dr. NG Ka Leung
+
+P-LEC (5733)
+  Fr 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park LT8  |  Dr. WU Jun
+
+PT01-TUT (5574)
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 409  |  Dr. WU Jun
+
+PT02-TUT (7254)
+  Tu 1:30PM - 3:15PM  |  Chen Kou Bun Bldg 123  |  Dr. WU Jun
+
+PT03-TUT (5927)
+  Th 10:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 302  |  Dr. WU Jun
+
+PT04-TUT (5913)
+  Th 1:30PM - 3:15PM  |  Wong Foo Yuan Bldg 106  |  Dr. WU Jun
+
+Q-LEC (5710)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. YANG Jie
+
+QT01-TUT (7456)
+  Mo 2:30PM - 4:15PM  |  Esther Lee Bldg 305  |  Dr. YANG Jie
+
+QT02-TUT (9801)
+  Mo 4:30PM - 6:15PM  |  Esther Lee Bldg 305  |  Dr. YANG Jie
+
+QT03-TUT (5804)
+  Tu 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 502  |  Dr. YANG Jie
+
+QT04-TUT (8543)
+  Tu 12:30PM - 2:15PM  |  Chen Kou Bun Bldg 706B  |  Dr. YANG Jie
+
+QT05-TUT (7165)
+  We 10:30AM - 12:15PM  |  Esther Lee Bldg 305  |  Dr. YANG Jie
+
+QT06-TUT (8527)
+  We 1:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 408  |  Dr. YANG Jie
+
+S-LEC (9837)
+  Fr 1:30PM - 2:15PM  |  Ho Tim Building B6  |  Dr. HOI Wan Heng
+
+ST01-TUT (9540)
+  Tu 9:30AM - 11:15AM  |  Lee Shau Kee Archi Bldg G04  |  Dr. HOI Wan Heng
+
+ST02-TUT (9844)
+  Tu 12:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 405  |  Dr. HOI Wan Heng
+
+ST03-TUT (9848)
+  We 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 410  |  Dr. HOI Wan Heng
+
+ST04-TUT (5702)
+  We 3:30PM - 5:15PM  |  Chen Kou Bun Bldg 122  |  Dr. HOI Wan Heng
+
+ST05-TUT (9671)
+  Th 9:30AM - 11:15AM  |  Wong Foo Yuan Bldg 106  |  Dr. HOI Wan Heng
+
+ST06-TUT (9672)
+  Th 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 503  |  Dr. HOI Wan Heng
+
+T-LEC (9722)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. LAM To Kam
+
+TT01-TUT (9800)
+  Tu 11:30AM - 1:15PM  |  T.C. Cheng Bldg 108  |  Dr. LAM To Kam
+
+TT02-TUT (9723)
+  Tu 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. LAM To Kam
+
+TT03-TUT (9798)
+  We 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 411  |  Dr. LAM To Kam
+
+TT04-TUT (5575)
+  We 1:30PM - 3:15PM  |  Cheng Yu Tung Building 215  |  Dr. LAM To Kam
+
+TT05-TUT (9673)
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 407  |  Dr. LAM To Kam
+
+TT06-TUT (9766)
+  Th 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 407  |  Dr. LAM To Kam
+
+U-LEC (8544)
+  Fr 3:30PM - 4:15PM  |  Lee Shau Kee Archi Bldg G02  |  Mr PONG Sze Ho Cecil
+
+UT01-TUT (7127)
+  Tu 12:30PM - 2:15PM  |  Hui Yeung Shing Bldg G03  |  Mr PONG Sze Ho Cecil
+
+UT02-TUT (5727)
+  Tu 3:30PM - 5:15PM  |  Hui Yeung Shing Bldg G01  |  Mr PONG Sze Ho Cecil
+
+W-LEC (7610)
+  We 3:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. WONG Wing Hung
+
+WT01-TUT (7609)
+  We 1:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. WONG Wing Hung
+
+Z-LEC (9838)
+  Fr 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park LT6  |  Dr. SZETO Wai Man
+
+ZT01-TUT (9849)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. SZETO Wai Man
+
+ZT02-TUT (9850)
+  Tu 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. SZETO Wai Man
+
+ZT03-TUT (5571)
+  We 2:30PM - 4:15PM  |  Esther Lee Bldg 305  |  Dr. SZETO Wai Man
+
+ZT04-TUT (9843)
+  We 4:30PM - 6:15PM  |  Esther Lee Bldg 305  |  Dr. SZETO Wai Man
+
+ZT05-TUT (9759)
+  Th 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. SZETO Wai Man
+
+ZT06-TUT (9760)
+  Th 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. SZETO Wai Man`,
+
+"UGFH1000.txt": `In Dialogue with Humanity
+
+A-LEC (9326)
+  Fr 2:30PM - 3:15PM  |  Ho Tim Building B6  |  Dr. YU Chi Chung
+
+AT01-TUT (9321)
+  Tu 10:30AM - 12:15PM  |  Cheng Yu Tung Building 214  |  Dr. YU Chi Chung
+
+AT02-TUT (9322)
+  Tu 1:30PM - 3:15PM  |  Wu Ho Man Yuen Bldg 302  |  Dr. YU Chi Chung
+
+AT03-TUT (5250)
+  We 10:30AM - 12:15PM  |  Chen Kou Bun Bldg UG05  |  Dr. YU Chi Chung
+
+AT04-TUT (9323)
+  We 1:30PM - 3:15PM  |  Wong Foo Yuan Bldg 106  |  Dr. YU Chi Chung
+
+AT05-TUT (5450)
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. YU Chi Chung
+
+AT06-TUT (9358)
+  Th 1:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr. YU Chi Chung
+
+B-LEC (9308)
+  Fr 1:30PM - 2:15PM  |  William M W Mong Eng Bldg LT  |  Dr. WONG Tung Tin
+
+BT01-TUT (5801)
+  Tu 10:30AM - 12:15PM  |  Esther Lee Bldg 202  |  Dr. WONG Tung Tin
+
+BT02-TUT (7037)
+  Tu 1:30PM - 3:15PM  |  Chen Kou Bun Bldg 706C  |  Dr. WONG Tung Tin
+
+BT03-TUT (5433)
+  We 10:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 401  |  Dr. WONG Tung Tin
+
+BT04-TUT (9739)
+  We 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr. WONG Tung Tin
+
+BT05-TUT (9376)
+  Th 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. WONG Tung Tin
+
+BT06-TUT (9375)
+  Th 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. WONG Tung Tin
+
+C-LEC (7796)
+  Th 4:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr WONG Kim Fan
+
+CT01-TUT (7795)
+  Th 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 501  |  Dr WONG Kim Fan
+
+D-LEC (7451)
+  Fr 2:30PM - 3:15PM  |  Esther Lee Bldg LT3  |  Dr. CHENG Wai Pang
+
+DT01-TUT (7452)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. CHENG Wai Pang
+
+DT02-TUT (7375)
+  Tu 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr. CHENG Wai Pang
+
+DT03-TUT (7379)
+  We 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr. CHENG Wai Pang
+
+DT04-TUT (7377)
+  We 3:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 401  |  Dr. CHENG Wai Pang
+
+DT05-TUT (7376)
+  Th 11:30AM - 1:15PM  |  Wong Foo Yuan Bldg 106  |  Dr. CHENG Wai Pang
+
+DT06-TUT (7378)
+  Th 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 511  |  Dr. CHENG Wai Pang
+
+E-LEC (7388)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. YEUNG Yang
+
+ET01-TUT (6989)
+  Tu 9:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 508  |  Dr. YEUNG Yang
+
+ET02-TUT (7374)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 410  |  Dr. YEUNG Yang
+
+ET03-TUT (7380)
+  We 9:30AM - 11:15AM  |  Wong Foo Yuan Bldg 401  |  Dr. YEUNG Yang
+
+ET04-TUT (9726)
+  We 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 406  |  Dr. YEUNG Yang
+
+ET05-TUT (9724)
+  Th 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 509  |  Dr. YEUNG Yang
+
+ET06-TUT (7113)
+  Th 1:30PM - 3:15PM  |  T.C. Cheng Bldg C4  |  Dr. YEUNG Yang
+
+F-LEC (5726)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park LT8  |  Dr. LIU Yanchen
+
+FT01-TUT (5451)
+  Tu 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 507  |  Dr. LIU Yanchen
+
+FT02-TUT (9234)
+  Tu 1:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 409  |  Dr. LIU Yanchen
+
+FT03-TUT (9254)
+  We 10:30AM - 12:15PM  |  Wu Ho Man Yuen Bldg 503  |  Dr. LIU Yanchen
+
+FT04-TUT (9255)
+  We 1:30PM - 3:15PM  |  Wong Foo Yuan Bldg 603  |  Dr. LIU Yanchen
+
+G-LEC (5681)
+  Fr 1:30PM - 2:15PM  |  Esther Lee Bldg LT2  |  Dr. JIANG Yuanqiu
+
+GT01-TUT (7054)
+  Tu 1:30PM - 3:15PM  |  Basic Med Sci Bldg Rm2  |  Dr. JIANG Yuanqiu
+
+GT02-TUT (5716)
+  Tu 4:30PM - 6:15PM  |  Lee Shau Kee Archi Bldg 211  |  Dr. JIANG Yuanqiu
+
+GT03-TUT (5715)
+  We 1:30PM - 3:15PM  |  Chen Kou Bun Bldg 122  |  Dr. JIANG Yuanqiu
+
+GT04-TUT (5364)
+  We 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr. JIANG Yuanqiu
+
+GT05-TUT (5791)
+  Th 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr. JIANG Yuanqiu
+
+GT06-TUT (5779)
+  Th 2:30PM - 4:15PM  |  Wu Ho Man Yuen Bldg 302  |  Dr. JIANG Yuanqiu
+
+H-LEC (9827)
+  Fr 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park LT5  |  Dr. LI Chun Hong
+
+HT01-TUT (7797)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 511  |  Dr. LI Chun Hong
+
+HT02-TUT (7798)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 511  |  Dr. LI Chun Hong
+
+HT03-TUT (7799)
+  Tu 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. LI Chun Hong
+
+HT04-TUT (7800)
+  Tu 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. LI Chun Hong
+
+HT05-TUT (7801)
+  We 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. LI Chun Hong
+
+HT06-TUT (7802)
+  We 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 510  |  Dr. LI Chun Hong
+
+J-LEC (9667)
+  Fr 2:30PM - 3:15PM  |  Li Koon Chun Hall LT1  |  Dr. HUA Liyu
+
+JT01-TUT (5816)
+  Tu 11:30AM - 1:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. HUA Liyu
+
+JT02-TUT (5815)
+  Tu 2:30PM - 4:15PM  |  Esther Lee Bldg 306  |  Dr. HUA Liyu
+
+JT03-TUT (9669)
+  We 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. HUA Liyu
+
+JT04-TUT (9736)
+  We 3:30PM - 5:15PM  |  Wong Foo Yuan Bldg 603  |  Dr. HUA Liyu
+
+JT05-TUT (9531)
+  Th 1:30PM - 3:15PM  |  Hui Yeung Shing Bldg G03  |  Dr. HUA Liyu
+
+JT06-TUT (9085)
+  Th 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr. HUA Liyu
+
+K-LEC (5576)
+  Fr 1:30PM - 2:15PM  |  Esther Lee Bldg LT4  |  Dr. WONG Wing Yu Esther
+
+KT01-TUT (7381)
+  Tu 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 511  |  Dr. WONG Wing Yu Esther
+
+KT02-TUT (7383)
+  Tu 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 511  |  Dr. WONG Wing Yu Esther
+
+KT03-TUT (7384)
+  We 9:30AM - 11:15AM  |  Wong Foo Yuan Bldg 106  |  Dr. WONG Wing Yu Esther
+
+KT04-TUT (7382)
+  We 11:30AM - 1:15PM  |  Wong Foo Yuan Bldg 106  |  Dr. WONG Wing Yu Esther
+
+KT05-TUT (9799)
+  Th 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 506  |  Dr. WONG Wing Yu Esther
+
+KT06-TUT (9257)
+  Th 1:30PM - 3:15PM  |  Hui Yeung Shing Bldg 501  |  Dr. WONG Wing Yu Esther
+
+L-LEC (5695)
+  Fr 1:30PM - 2:15PM  |  Esther Lee Bldg LT1  |  Dr. LUI Wing Sing
+
+LT01-TUT (7803)
+  Tu 9:30AM - 11:15AM  |  Yasumoto Int'l Acad Park 508  |  Dr. LUI Wing Sing
+
+LT02-TUT (7804)
+  Tu 11:30AM - 1:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. LUI Wing Sing
+
+LT03-TUT (5607)
+  Tu 2:30PM - 4:15PM  |  Wong Foo Yuan Bldg 603  |  Dr. LUI Wing Sing
+
+LT04-TUT (7805)
+  Th 9:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 503  |  Dr. LUI Wing Sing
+
+LT05-TUT (7806)
+  Th 11:30AM - 1:15PM  |  Wu Ho Man Yuen Bldg 503  |  Dr. LUI Wing Sing
+
+LT06-TUT (5138)
+  Th 2:30PM - 4:15PM  |  Esther Lee Bldg 305  |  Dr. LUI Wing Sing
+
+M-LEC (6786)
+  Mo 4:30PM - 5:15PM  |  Hui Yeung Shing Bldg G01  |  Dr. HO Wai Ming
+
+MT01-TUT (6785)
+  Mo 2:30PM - 4:15PM  |  Hui Yeung Shing Bldg G01  |  Dr. HO Wai Ming
+
+N-LEC (7498)
+  We 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. HO Wai Ming
+
+NT01-TUT (7807)
+  We 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. HO Wai Ming
+
+P-LEC (5744)
+  Fr 1:30PM - 2:15PM  |  Lee Shau Kee Building LT3  |  Dr. GAO Xin
+
+PT01-TUT (7385)
+  Tu 9:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 501  |  Dr. GAO Xin
+
+PT02-TUT (7387)
+  Tu 12:30PM - 2:15PM  |  Esther Lee Bldg 305  |  Dr. GAO Xin
+
+PT03-TUT (7386)
+  We 9:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 302  |  Dr. GAO Xin
+
+PT04-TUT (9828)
+  We 12:30PM - 2:15PM  |  Hui Yeung Shing Bldg G03  |  Dr. GAO Xin
+
+PT05-TUT (7435)
+  Th 9:30AM - 11:15AM  |  Wu Ho Man Yuen Bldg 401  |  Dr. GAO Xin
+
+PT06-TUT (9738)
+  Th 12:30PM - 2:15PM  |  Sino Building 239  |  Dr. GAO Xin
+
+Q-LEC (9324)
+  Fr 2:30PM - 3:15PM  |  Yasumoto Int'l Acad Park 505  |  Staff
+
+QT01-TUT (5833)
+  Tu 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 401  |  Staff
+
+QT02-TUT (5834)
+  We 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 501  |  Staff
+
+QT03-TUT (5739)
+  Th 4:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 503  |  Staff
+
+R-LEC (7500)
+  Mo 4:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr KAO Sophia Yu Min
+
+RT01-TUT (7499)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 506  |  Dr KAO Sophia Yu Min
+
+S-LEC (5696)
+  Fr 3:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 505  |  Dr. CHOI Sze Hang
+
+ST01-TUT (9300)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. CHOI Sze Hang
+
+ST02-TUT (9757)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 504  |  Dr. CHOI Sze Hang
+
+ST03-TUT (5672)
+  Tu 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 406  |  Dr. CHOI Sze Hang
+
+T-LEC (7502)
+  We 5:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. HUANG Yu
+
+TT01-TUT (7501)
+  We 3:30PM - 5:15PM  |  Yasumoto Int'l Acad Park 509  |  Dr. HUANG Yu
+
+U-LEC (5809)
+  Fr 1:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 505  |  Dr. SONG Ruifeng
+
+UT01-TUT (5606)
+  We 12:30PM - 2:15PM  |  Esther Lee Bldg 305  |  Dr. SONG Ruifeng
+
+UT02-TUT (9360)
+  Th 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 508  |  Dr. SONG Ruifeng
+
+UT03-TUT (8514)
+  Th 3:30PM - 5:15PM  |  Wu Ho Man Yuen Bldg 501  |  Dr. SONG Ruifeng
+
+Z-LEC (5309)
+  Fr 2:30PM - 3:15PM  |  Lee Shau Kee Building LT2  |  Dr. MEN Bozhou
+
+ZT01-TUT (7503)
+  Mo 2:30PM - 4:15PM  |  Yasumoto Int'l Acad Park 401  |  Dr. MEN Bozhou
+
+ZT02-TUT (7504)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park 401  |  Dr. MEN Bozhou
+
+ZT03-TUT (8517)
+  We 11:30AM - 1:15PM  |  Wong Foo Yuan Bldg 401  |  Dr. MEN Bozhou
+
+ZT04-TUT (8515)
+  We 2:30PM - 4:15PM  |  Wu Ho Man Yuen Bldg 503  |  Dr. MEN Bozhou
+
+ZT05-TUT (7505)
+  Th 10:30AM - 12:15PM  |  Yasumoto Int'l Acad Park 411  |  Dr. MEN Bozhou
+
+ZT06-TUT (7506)
+  Th 12:30PM - 2:15PM  |  Yasumoto Int'l Acad Park 411  |  Dr. MEN Bozhou`,
+
+"GECC1000.txt": `College Assembly
+
+AA01-ASB (8888)
+  Fr 11:30AM - 1:15PM  |  Chung Chi College Chapel  |  Staff`,
+
+"GECW1000.txt": `Non-formal Learning I
+
+-W01-WKS (7218)
+  Fr 11:30AM - 1:15PM  |  Lee Shau Kee Building LT1  |  Professor CHEUNG Chi Kwan Vincent`,
+
+"GENA1000.txt": `College Biweekly Assembly
+
+AA01-ASB (8984)
+  Fr 11:30AM - 1:15PM  |  Sir Run Run Shaw Hall  |  Staff`,
+
+"GESC1000.txt": `College Assembly
+
+AA01-ASB (8781)
+  Fr 11:30AM - 1:15PM  |  TBA  |  Staff`,
+
+"GEUC1000.txt": `College Assembly
+
+AA01-ASB (8780)
+  Fr 11:30AM - 1:15PM  |  TBA  |  Professor LEE Hung Kay`,
+
+"GEWS1000.txt": `College Assembly/High Table Dinner
+
+-A01-ASB (9416)
+  Fr 11:30AM - 1:15PM  |  Lee Shau Kee Building LT6  |  Professor LIU Yan`,
+
+"GEYS1000.txt": `College Assembly / College Forum
+
+-A01-ASB (5797)
+  Fr 11:30AM - 1:15PM  |  Lee Shau Kee Building LT5  |  Staff`
+
+};
+
+function parseTime(timeStr) {
+    const match = timeStr.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+(\d{1,2}:\d{2}(?:AM|PM))\s*-\s*(\d{1,2}:\d{2}(?:AM|PM))/);
+    if (!match) return null;
+    const day = match[1];
+    const start = match[2];
+    const end = match[3];
+    function toMin(t) {
+        let h = parseInt(t.slice(0, -2).split(':')[0]);
+        const m = parseInt(t.slice(0, -2).split(':')[1]);
+        if (t.endsWith('PM') && h !== 12) h += 12;
+        if (t.endsWith('AM') && h === 12) h = 0;
+        return h*60 + m;
+    }
+    return { day, startMin: toMin(start), endMin: toMin(end), startStr: start, endStr: end };
+}
+
+function parseCourseFile(filename, content) {
+    const code = filename.replace('.txt', '');
+    const lines = content.split(/\r?\n/);
+    let name = lines[0].trim() || code;
+    let i = 0;
+    while (i < lines.length && lines[i].trim() === '') i++;
+    if (i < lines.length) name = lines[i].trim();
+    if (name.startsWith(code)) {
+        name = name.replace(code, '').replace(/^[\s\-]+/, '').trim();
+    }
+    const compMap = new Map();
+    let currentType = null;
+    let currentLabel = null;
+    let currentLines = [];
+    for (let idx = 0; idx < lines.length; idx++) {
+        const line = lines[idx];
+        const trimmed = line.trim();
+        if (trimmed === '') continue;
+        const headerMatch = trimmed.match(/^\s*[-–—]*\s*([A-Za-z0-9\-]+)\s*\([0-9]+\)/);
+        if (headerMatch) {
+            // 儲存前一個組件
+            if (currentType && currentLabel && currentLines.length > 0) {
+                const key = currentType + '||' + currentLabel;
+                if (!compMap.has(key)) {
+                    compMap.set(key, { type: currentType, label: currentLabel, times: [] });
+                }
+                for (let cline of currentLines) {
+                    const tline = cline.trim();
+                    if (/^[-–—]/.test(tline)) continue;
+                    const parsed = parseTime(tline);
+                    if (parsed) {
+                        const timeMatch = tline.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}(?:AM|PM)\s*-\s*\d{1,2}:\d{2}(?:AM|PM)/);
+                        let location = '', instructor = '';
+                        if (timeMatch) {
+                            const rest = tline.substring(timeMatch[0].length); // 保留前導空格和 |
+                            const partsMatch = rest.match(/^\s*\|\s*(.*?)\s*\|\s*(.*)$/);
+                            if (partsMatch) {
+                                location = partsMatch[1] || '';
+                                instructor = partsMatch[2] || '';
+                            } else {
+                                // 若沒有兩個 |，則將整個 rest 視為地點
+                                location = rest.trim();
+                            }
+                        } else {
+                            // 備用解析（無 AM/PM 的情況）
+                            const altMatch = tline.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/);
+                            if (altMatch) {
+                                const rest = tline.substring(altMatch[0].length);
+                                const partsMatch = rest.match(/^\s*\|\s*(.*?)\s*\|\s*(.*)$/);
+                                if (partsMatch) {
+                                    location = partsMatch[1] || '';
+                                    instructor = partsMatch[2] || '';
+                                } else {
+                                    location = rest.trim();
+                                }
+                            }
+                        }
+                        if (!location) location = '未指定';
+                        if (!instructor) instructor = '';
+
+                        const dup = compMap.get(key).times.some(t =>
+                            t.day === parsed.day && t.startMin === parsed.startMin &&
+                            t.endMin === parsed.endMin && t.location === location &&
+                            t.instructor === instructor
+                        );
+                        if (!dup) {
+                            compMap.get(key).times.push({
+                                day: parsed.day,
+                                startMin: parsed.startMin,
+                                endMin: parsed.endMin,
+                                startStr: parsed.startStr,
+                                endStr: parsed.endStr,
+                                location: location,
+                                instructor: instructor
+                            });
+                        }
+                    }
+                }
+            }
+            const fullLabel = headerMatch[1];
+            let type = fullLabel;
+            if (fullLabel.includes('LEC')) type = 'LEC';
+            else if (fullLabel.includes('CLW')) type = 'CLW';
+            else if (fullLabel.includes('EXR')) type = 'EXR';
+            else if (fullLabel.includes('TUT')) type = 'TUT';
+            else if (fullLabel.includes('LAB')) type = 'LAB';
+            else if (fullLabel.includes('WKS')) type = 'WKS';
+            else {
+                const parts = fullLabel.split('-');
+                if (parts.length > 1) type = parts[1];
+                else type = parts[0];
+            }
+            currentType = type;
+            currentLabel = fullLabel;
+            currentLines = [];
+        } else {
+            if (currentType && currentLabel) {
+                currentLines.push(line);
+            }
+        }
+    }
+    // 最後一個組件
+    if (currentType && currentLabel && currentLines.length > 0) {
+        const key = currentType + '||' + currentLabel;
+        if (!compMap.has(key)) {
+            compMap.set(key, { type: currentType, label: currentLabel, times: [] });
+        }
+        for (let cline of currentLines) {
+            const tline = cline.trim();
+            if (/^[-–—]/.test(tline)) continue;
+            const parsed = parseTime(tline);
+            if (parsed) {
+                // ---- 同樣使用正則提取 ----
+                const timeMatch = tline.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}(?:AM|PM)\s*-\s*\d{1,2}:\d{2}(?:AM|PM)/);
+                let location = '', instructor = '';
+                if (timeMatch) {
+                    const rest = tline.substring(timeMatch[0].length);
+                    const partsMatch = rest.match(/^\s*\|\s*(.*?)\s*\|\s*(.*)$/);
+                    if (partsMatch) {
+                        location = partsMatch[1] || '';
+                        instructor = partsMatch[2] || '';
+                    } else {
+                        location = rest.trim();
+                    }
+                } else {
+                    const altMatch = tline.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/);
+                    if (altMatch) {
+                        const rest = tline.substring(altMatch[0].length);
+                        const partsMatch = rest.match(/^\s*\|\s*(.*?)\s*\|\s*(.*)$/);
+                        if (partsMatch) {
+                            location = partsMatch[1] || '';
+                            instructor = partsMatch[2] || '';
+                        } else {
+                            location = rest.trim();
+                        }
+                    }
+                }
+                if (!location) location = '未指定';
+                if (!instructor) instructor = '';
+
+                const dup = compMap.get(key).times.some(t =>
+                    t.day === parsed.day && t.startMin === parsed.startMin &&
+                    t.endMin === parsed.endMin && t.location === location &&
+                    t.instructor === instructor
+                );
+                if (!dup) {
+                    compMap.get(key).times.push({
+                        day: parsed.day,
+                        startMin: parsed.startMin,
+                        endMin: parsed.endMin,
+                        startStr: parsed.startStr,
+                        endStr: parsed.endStr,
+                        location: location,
+                        instructor: instructor
+                    });
+                }
+            }
+        }
+    }
+
+    // 合併相同時間的組件
+    const components = Array.from(compMap.values());
+    const typeGroups = {};
+    components.forEach(comp => {
+        if (!typeGroups[comp.type]) typeGroups[comp.type] = [];
+        typeGroups[comp.type].push(comp);
+    });
+    const mergedComponents = [];
+    for (const type in typeGroups) {
+        const comps = typeGroups[type];
+        const timeMap = new Map();
+        comps.forEach(comp => {
+            const timeStr = JSON.stringify(comp.times.map(t => ({
+                day: t.day, startMin: t.startMin, endMin: t.endMin,
+                location: t.location, instructor: t.instructor
+            })));
+            if (!timeMap.has(timeStr)) {
+                timeMap.set(timeStr, { labels: [], times: comp.times });
+            }
+            timeMap.get(timeStr).labels.push(comp.label);
+        });
+        for (const [timeStr, data] of timeMap.entries()) {
+            const labels = data.labels;
+            const mergedLabel = labels.length > 1 ? labels.join('/') : labels[0];
+            mergedComponents.push({
+                type: type,
+                label: mergedLabel,
+                originalLabels: labels,
+                times: data.times,
+                courseCode: code
+            });
+        }
+    }
+    mergedComponents.sort((a, b) => a.label.localeCompare(b.label));
+
+    // 綁定映射
+    const bindings = {};
+    const mainTypes = ['LEC', 'CLW', 'WKS', 'ASB', 'PRJ'];
+    const subTypes = ['TUT', 'EXR', 'LAB'];
+    mergedComponents.forEach(comp => {
+        if (mainTypes.includes(comp.type)) {
+            const prefix = comp.label.split('-')[0];
+            const matched = mergedComponents.filter(c =>
+                subTypes.includes(c.type) && c.label.startsWith(prefix)
+            );
+            if (matched.length > 0) {
+                bindings[comp.label] = matched.map(c => c.label);
+            }
+        }
+    });
+
+    return { code, name, components: mergedComponents, bindings };
+}
+
+const demoFiles = {
+    "PHYS1111.txt": `Introduction to Mechanics, Fluids, and Waves (University Physics I)
+
+A-LEC (9833)
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic
+  Mo 4:30PM - 6:15PM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic
+  We 9:30AM - 10:15AM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic
+
+AE01-EXR (9804)
+  We 1:30PM - 2:15PM  |  Wu Ho Man Yuen Bldg 405  |  Dr. TONG Shiu Sing Dominic
+
+AE02-EXR (9803)
+  We 5:30PM - 6:15PM  |  Wu Ho Man Yuen Bldg 504  |  Dr. TONG Shiu Sing Dominic
+
+AT01-TUT (9845)
+  We 10:30AM - 11:15AM  |  Yasumoto Int'l Acad Park LT7  |  Dr. TONG Shiu Sing Dominic`
+};
+
+// 解析所有課程
+let allCourses = [];
+for (const [filename, content] of Object.entries(courseFiles)) {
+    const course = parseCourseFile(filename, content);
+    allCourses.push(course);
+}
+allCourses.sort((a,b) => a.code.localeCompare(b.code));
+
+// ----- 為每門課程添加分類標記 -----
+const GE_PATTERN = /^GE/i;           // 匹配以 GE 開頭的課程代碼
+const GESC_PATTERN = /^GESC/i;       // 匹配以 GESC 開頭的課程代碼
+const PHED_PATTERN = /^PHED/i;       // 匹配以 PHED 開頭的課程代碼
+const UGFN_PATTERN = /^UGFN/i;       // 匹配以 UGFN 開頭的課程代碼
+const UGFH_PATTERN = /^UGFH/i;       // 匹配以 UGFH 開頭的課程代碼
+
+allCourses.forEach(course => {
+    if (PHED_PATTERN.test(course.code)) {
+        course.category = '必修體育';
+    } else if (UGFN_PATTERN.test(course.code) || UGFH_PATTERN.test(course.code)) {
+        course.category = '大學通識';
+    } else if (GESC_PATTERN.test(course.code) || GE_PATTERN.test(course.code)) {
+        course.category = '書院通識';
+    } else {
+        course.category = '主要課程';
+    }
+});
+// ============================================================
+// 3. UI 渲染（保留展開狀態）
+// ============================================================
+const courseListEl = document.getElementById('courseList');
+
+let renderTimer = null;
+function scheduleRender() {
+    if (renderTimer) clearTimeout(renderTimer);
+    renderTimer = setTimeout(() => {
+        renderTimer = null;
+        renderCourses();
+    }, 20); // 延遲 20 毫秒，合併連續的觸發
+}
+
+const resultArea = document.getElementById('resultArea');
+const btnGenerate = document.getElementById('btnGenerate');
+const btnNextScheme = document.getElementById('btnNextScheme');
+let allSolutions = [];          // 儲存所有方案
+let currentSolutionIndex = 0;   // 當前顯示的索引（0 = 最佳）
+const optNo830 = document.getElementById('optNo830');
+const optMinFriday = document.getElementById('optMinFriday');
+const optMinGap = document.getElementById('optMinGap');
+const searchBox = document.getElementById('searchBox');
+
+// ----- 書院 Assembly 對應表（英文名稱）-----
+const collegeAssemblyMap = {
+    'Chung Chi': 'GECC1000',
+    'CW Chu': 'GECW1000',
+    'New Asia': 'GENA1000',
+    'Shaw': 'GESC1000',
+    'United': 'GEUC1000',
+    'Lee Woo Sing': 'GEWS1000',
+    'Woo Yee Sun': 'GEYS1000',
+};
+
+const collegesWithoutAssembly = ['Morningside', 'S.H. Ho'];
+
+// 所有 Assembly 課程代碼（用於隱藏和過濾）
+const assemblyCourseCodes = Object.values(collegeAssemblyMap);
+
+let selectedCollege = '';
+
+const courseState = {};
+function initStates() {
+    allCourses.forEach(c => {
+        courseState[c.code] = {
+            mainChecked: false,
+            selected: {},
+            expanded: false   // 新增：儲存展開狀態
+        };
+    });
+}
+initStates();
+scheduleRender();
+
+// ----- 計算已勾選的課程數量 -----
+function countSelectedCourses() {
+    let count = 0;
+    allCourses.forEach(course => {
+        // 跳過 Assembly 課程（它們不佔用名額）
+        if (assemblyCourseCodes.includes(course.code)) return;
+        const state = courseState[course.code];
+        if (state.mainChecked || Object.keys(state.selected).length > 0) {
+            count++;
+        }
+    });
+    return count;
+}
+
+// 按下 Enter 觸發搜尋
+searchBox.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        scheduleRender();
+    }
+});
+
+// 點擊放大鏡按鈕觸發搜尋
+document.getElementById('searchBtn').addEventListener('click', function() {
+    scheduleRender();
+});
+
+function timeOverlap(a, b) {
+    return a.day === b.day && a.startMin < b.endMin && b.startMin < a.endMin;
+}
+
+function renderCourses() {
+    const searchTerm = searchBox.value.toLowerCase().trim();
+
+    // 如果 allCourses 是空的，顯示提示
+    if (!allCourses || allCourses.length === 0) {
+        courseListEl.innerHTML = `<div class="no-result">沒有載入任何課程資料</div>`;
+        return;
+    }
+
+    // 根據搜尋關鍵字過濾課程
+    let filteredCourses = allCourses;
+    if (searchTerm) {
+        filteredCourses = allCourses.filter(course =>
+            course.code.toLowerCase().includes(searchTerm) ||
+            course.name.toLowerCase().includes(searchTerm)
+        );
+    }
+
+    // ----- Assembly不顯示在清單中 -----
+    filteredCourses = filteredCourses.filter(course => !assemblyCourseCodes.includes(course.code));
+
+    // 按分類分組（使用過濾後的課程）
+    const categories = {};
+    filteredCourses.forEach(course => {
+        const cat = course.category || '主要課程';
+        if (!categories[cat]) categories[cat] = [];
+        categories[cat].push(course);
+    });
+
+    // 定義分類顯示順序
+    const priorityOrder = ['主要課程', '書院通識', '必修體育', '大學通識'];
+    const availableCategories = Object.keys(categories);
+    const orderedCategories = [];
+    priorityOrder.forEach(cat => {
+        if (availableCategories.includes(cat)) {
+            orderedCategories.push(cat);
+        }
+    });
+    availableCategories.forEach(cat => {
+        if (!orderedCategories.includes(cat)) {
+            orderedCategories.push(cat);
+        }
+    });
+
+    // 如果沒有任何分類，直接取所有課程
+    if (orderedCategories.length === 0 && filteredCourses.length > 0) {
+        orderedCategories.push('主要課程');
+        categories['主要課程'] = filteredCourses;
+    }
+
+    let html = '';
+    orderedCategories.forEach(cat => {
+        const courses = categories[cat] || [];
+        if (courses.length === 0) return;
+
+        // 獲取該分類的折疊狀態（預設折疊）
+        const categoryKey = 'cat_' + cat;
+        if (typeof window[categoryKey] === 'undefined') {
+            window[categoryKey] = false; // 預設折疊
+        }
+        const isOpen = window[categoryKey];
+
+        html += `<div class="category-group">`;
+        html += `<div class="category-header" data-category="${cat}">
+            <span class="category-toggle">${isOpen ? '▼' : '▶'}</span>
+            <span class="category-name">${cat}</span>
+            <span class="category-count">（${courses.length} 門）</span>
+        </div>`;
+        html += `<div class="category-details ${isOpen ? 'open' : ''}" id="category_${cat}">`;
+
+        courses.forEach(course => {
+            const code = course.code;
+            const name = course.name || code;
+            const state = courseState[code];
+            const mainChecked = state.mainChecked;
+            const expanded = state.expanded || false;
+
+            // 檢查是否有次選被選中
+            const hasSubSelected = Object.keys(state.selected).length > 0;
+
+            html += `<div class="course-item">`;
+            html += `<div class="course-header" data-code="${code}">`;
+            // 主選 checkbox
+            const mainCheckboxDisabled = hasSubSelected ? 'disabled' : '';
+            const mainCheckboxChecked = mainChecked || hasSubSelected ? 'checked' : '';
+            html += `<input type="checkbox" class="main-check" data-code="${code}" 
+                ${mainCheckboxChecked} 
+                ${mainCheckboxDisabled} 
+                title="${hasSubSelected ? '此課程已手動選擇特定時段，取消請先清空次選' : '勾選此課程由系統自動配對'}">`;
+            html += `<span class="course-code">${code}</span>`;
+            html += `<span class="course-name">${name}</span>`;
+            if (hasSubSelected) {
+                html += `<span style="margin-left: 0.5rem; font-size: 0.8rem; color: #64748b;">🔒鎖定段節</span>`;
+            }
+            html += `<span class="toggle-icon">${expanded ? '▼' : '▶'}</span>`;
+            html += `</div>`;
+
+            html += `<div class="course-details ${expanded ? 'open' : ''}" id="details_${code}">`;
+
+            const typeMap = {};
+            course.components.forEach(comp => {
+                if (!typeMap[comp.type]) typeMap[comp.type] = [];
+                typeMap[comp.type].push(comp);
+            });
+            const typeOrder = ['LEC','CLW','WKS','ASB','PRJ','TUT','EXR','LAB'];
+            const sortedTypes = Object.keys(typeMap).sort((a,b) => {
+                const ia = typeOrder.indexOf(a);
+                const ib = typeOrder.indexOf(b);
+                if (ia === -1 && ib === -1) return a.localeCompare(b);
+                if (ia === -1) return 1;
+                if (ib === -1) return -1;
+                return ia - ib;
+            });
+
+            sortedTypes.forEach(type => {
+                const comps = typeMap[type];
+                if (comps.length === 0) return;
+                const isMainSelectable = ['LEC','CLW','WKS','ASB','PRJ'].includes(type);
+                const disabled = mainChecked && !isMainSelectable;
+                const selectedLabel = state.selected[type] || null;
+
+                html += `<div class="type-group">`;
+                html += `<div class="type-label">${type} <span class="badge">${comps.length} 個</span></div>`;
+                comps.forEach(comp => {
+                    // ---- 綁定檢測（只讀，不修改 state.selected） ----
+                    let isBound = false;
+                    if (course.bindings) {
+                        for (const [mainLabel, subLabels] of Object.entries(course.bindings)) {
+                            if (subLabels.includes(comp.label)) {
+                                const mainComp = course.components.find(c => c.label === mainLabel);
+                                if (mainComp) {
+                                    const mainSelected = (state.selected[mainComp.type] === mainLabel) || state.mainChecked;
+                                    if (mainSelected) {
+                                        isBound = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    const checked = (state.selected[comp.type] === comp.label) || isBound;
+                    const disabled = (mainChecked && !isMainSelectable) || isBound;
+                    let timeHtml = '';
+                    comp.times.forEach(t => {
+                        timeHtml += `<span class="time-row"><span class="time">${t.day} ${t.startStr}-${t.endStr}</span> <span>${t.location}</span> <span>${t.instructor}</span></span>`;
+                    });
+                    let labelDisplay = comp.label;
+                    if (comp.originalLabels && comp.originalLabels.length > 1) {
+                        labelDisplay = `<span class="merged-label">${comp.label} <span class="extra">(合併自 ${comp.originalLabels.join(', ')})</span></span>`;
+                    }
+                    html += `<div class="sub-comp">
+                        <input type="radio" name="radio_${code}_${type}" value="${comp.label}" 
+                            class="type-radio" data-code="${code}" data-type="${type}" 
+                            ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+                        <div class="info">
+                            <div class="label-main">${labelDisplay}</div>
+                            <div>${timeHtml}</div>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>`;
+            });
+
+            html += `</div></div>`;
+        });
+
+        html += `</div></div>`;
+    });
+
+    // 如果沒有任何分類（filteredCourses 為空），顯示提示
+    if (!html) {
+        html = `<div class="no-result">沒有符合搜尋條件的課程</div>`;
+    }
+
+    // 使用 DocumentFragment 批次更新
+    const fragment = document.createDocumentFragment();
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    while (tempDiv.firstChild) {
+        fragment.appendChild(tempDiv.firstChild);
+    }
+    courseListEl.innerHTML = '';
+    courseListEl.appendChild(fragment);
+
+        // 更新已選課程數量
+    const selectedCount = countSelectedCourses();
+    document.getElementById('selectedCount').textContent = selectedCount;
+    // 如果已選滿 10 門，可以改變顏色提示（非必要）
+    if (selectedCount >= 10) {
+        document.getElementById('selectedCount').style.color = '#dc2626';
+    } else {
+        document.getElementById('selectedCount').style.color = '#475569';
+    }
+
+    // ----- 事件綁定 -----
+    document.querySelectorAll('.category-header').forEach(header => {
+        header.addEventListener('click', function(e) {
+            const cat = this.dataset.category;
+            const key = 'cat_' + cat;
+            window[key] = !window[key];
+            scheduleRender();
+        });
+    });
+
+    document.querySelectorAll('.main-check:not([disabled])').forEach(cb => {
+            document.querySelectorAll('.main-check:not([disabled])').forEach(cb => {
+            cb.addEventListener('change', function(e) {
+                e.stopPropagation();
+                const code = this.dataset.code;
+                const state = courseState[code];
+                // 檢查是否要勾選（checked 為 true）
+                if (this.checked) {
+                    // 如果當前課程已經被次選選中，則不增加門數
+                    const alreadySelected = Object.keys(state.selected).length > 0;
+                    if (!alreadySelected && countSelectedCourses() >= 10) {
+                        alert('做人不宜太貪心呢 😏');
+                        this.checked = false;
+                        return;
+                    }
+                }
+                state.mainChecked = this.checked;
+                state.selected = {};
+                scheduleRender();
+            });
+        });
+    });
+
+    document.querySelectorAll('.type-radio').forEach(radio => {
+        radio.addEventListener('click', function(e) {
+            const code = this.dataset.code;
+            const type = this.dataset.type;
+            const label = this.value;
+            const state = courseState[code];
+            if (state.selected[type] === label) {
+                delete state.selected[type];
+            } else {
+                state.selected[type] = label;
+                state.mainChecked = false;
+            }
+            scheduleRender();
+        });
+    });
+
+    document.querySelectorAll('.course-header').forEach(header => {
+        header.addEventListener('click', function(e) {
+            if (e.target.closest('input')) return;
+            const code = this.dataset.code;
+            const state = courseState[code];
+            if (state) {
+                state.expanded = !state.expanded;
+                scheduleRender();
+            }
+        });
+    });
+}
+
+// ----- 全域顏色函數 -----
+const globalColorMap = {};
+const globalPresetColors = [
+    '#FFB3BA', // 粉紅
+    '#FFDFBA', // 淡橘
+    '#FFB3E6', // 粉紫
+    '#B3FFE5', // 青綠
+    '#FBC8D5', // 玫瑰粉
+    '#D4F0C0', // 薄荷
+    '#F7DC6F', // 金黃
+    '#BB8FCE', // 紫羅蘭
+    '#85C1E9', // 晴空藍
+    '#82E0AA', // 翠綠
+    '#F8C471', // 南瓜橘
+    '#D2B4DE', // 薰衣草
+];
+let globalColorIndex = 0;
+function getColor(code) {
+    if (!globalColorMap[code]) {
+        globalColorMap[code] = globalPresetColors[globalColorIndex % globalPresetColors.length];
+        globalColorIndex++;
+    }
+    return globalColorMap[code];
+}
+
+function formatTime(min) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${m.toString().padStart(2, '0')} ${ampm}`;
+}
+
+// 4. 生成最佳課表（加錯誤捕捉）
+function generateTimetable() {
+    try {
+        // ----- 處理 Assembly 自動加入 -----
+        const hideAssembly = document.getElementById('optHideAssembly').checked;
+        const college = document.getElementById('collegeSelect').value;
+        const assemblyCode = collegeAssemblyMap[college] || null;
+        const forceHide = collegesWithoutAssembly.includes(college);
+
+        // 如果選擇了書院、有 Assembly、且未隱藏，則強制加入
+        let assemblyCourse = null;
+        if (college && assemblyCode && !hideAssembly && !forceHide) {
+            assemblyCourse = allCourses.find(c => c.code === assemblyCode);
+        }
+
+        // 如果 assemblyCourse 存在，將其狀態設為「已勾選」以便後續邏輯處理
+        if (assemblyCourse) {
+            const state = courseState[assemblyCourse.code];
+            state.mainChecked = true;
+            state.selected = {};
+        }
+
+        // ----- 1. 生成方案 -----
+        const allCourseSchemes = {};
+        const MAX_SCHEMES_PER_COURSE = 99;
+        allCourses.forEach(course => {
+            const state = courseState[course.code];
+            const hasMain = state.mainChecked;
+            const hasManual = Object.keys(state.selected).length > 0;
+            if (!hasMain && !hasManual) return;
+
+            const mainTypes = ['LEC', 'CLW', 'WKS', 'ASB', 'PRJ'];
+            const subTypes = ['TUT', 'EXR', 'LAB'];
+
+            let mainCandidates = [];
+            if (hasMain) {
+                mainCandidates = course.components.filter(c => mainTypes.includes(c.type));
+                if (optNo830.checked) {
+                    mainCandidates = mainCandidates.filter(comp => {
+                        return !comp.times.some(t => t.startMin === 8 * 60 + 30);
+                    });
+                }
+            } else {
+                const selectedMainLabels = Object.keys(state.selected)
+                    .filter(type => mainTypes.includes(type))
+                    .map(type => state.selected[type]);
+                mainCandidates = course.components.filter(c => selectedMainLabels.includes(c.label));
+            }
+            if (mainCandidates.length === 0) return;
+
+            const allSchemes = [];
+            mainCandidates.forEach(mainComp => {
+                const subMap = {};
+                subTypes.forEach(t => {
+                    let candidates = course.components.filter(c => c.type === t);
+                    if (course.bindings && course.bindings[mainComp.label]) {
+                        const boundLabels = course.bindings[mainComp.label];
+                        const boundCandidates = candidates.filter(c => boundLabels.includes(c.label));
+                        if (boundCandidates.length > 0) {
+                            candidates = boundCandidates;
+                        }
+                    }
+                    subMap[t] = candidates;
+                });
+
+                const subTypeKeys = subTypes.filter(t => subMap[t].length > 0);
+                if (subTypeKeys.length === 0) {
+                    allSchemes.push({ components: [mainComp] });
+                    return;
+                }
+
+                // ---- 修改後的衝突檢測（同一課程時間完全重合不算衝突） ----
+                function generateCombos(index, current) {
+                    if (index === subTypeKeys.length) {
+                        const allComps = [mainComp, ...current];
+                        let conflict = false;
+                        for (let i = 0; i < allComps.length; i++) {
+                            for (let j = i + 1; j < allComps.length; j++) {
+                                // 如果兩個組件屬於同一課程，且時間完全重合，則跳過衝突檢測
+                                const sameCourse = (allComps[i].courseCode === allComps[j].courseCode);
+                                for (let t1 of allComps[i].times) {
+                                    for (let t2 of allComps[j].times) {
+                                        const isOverlap = (t1.day === t2.day && t1.startMin < t2.endMin && t2.startMin < t1.endMin);
+                                        if (isOverlap) {
+                                            // 如果是同一課程且時間完全重合（startMin 和 endMin 都相等），則不算衝突
+                                            const isIdentical = (t1.day === t2.day && t1.startMin === t2.startMin && t1.endMin === t2.endMin);
+                                            if (!(sameCourse && isIdentical)) {
+                                                conflict = true;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (conflict) break;
+                                }
+                                if (conflict) break;
+                            }
+                            if (conflict) break;
+                        }
+                        if (!conflict) {
+                            let totalDuration = 0;
+                            allComps.forEach(c => c.times.forEach(t => totalDuration += (t.endMin - t.startMin)));
+                            allSchemes.push({ components: allComps, score: totalDuration });
+                        }
+                        return;
+                    }
+                    const type = subTypeKeys[index];
+                    subMap[type].forEach(comp => {
+                        generateCombos(index + 1, [...current, comp]);
+                    });
+                }
+                generateCombos(0, []);
+            });
+
+            if (allSchemes.length === 0) return;
+            allSchemes.sort((a, b) => a.score - b.score);
+            const limitedSchemes = allSchemes.slice(0, MAX_SCHEMES_PER_COURSE).map(s => ({
+                courseCode: course.code,
+                components: s.components
+            }));
+            if (limitedSchemes.length > 0) {
+                allCourseSchemes[course.code] = limitedSchemes;
+            }
+        });
+
+        const courseCodes = Object.keys(allCourseSchemes);
+        if (courseCodes.length === 0) {
+            resultArea.innerHTML = `<div class="no-result">請勾選至少一門課程。</div>`;
+            btnNextScheme.style.display = 'none';
+            return;
+        }
+
+        // ----- 2. 搜尋所有可行組合 -----
+        const sortedCourseCodes = courseCodes;
+        const validCombos = []; // 儲存所有無衝突組合 { combo, score }
+
+        function search(index, currentCombo) {
+            if (index === sortedCourseCodes.length) {
+                const s = scoreCombo(currentCombo);
+                validCombos.push({ combo: currentCombo.slice(), score: s });
+                return;
+            }
+            const code = sortedCourseCodes[index];
+            const schemes = allCourseSchemes[code];
+            for (let scheme of schemes) {
+                const conflict = checkConflict(currentCombo, scheme);
+                if (conflict) continue;
+                currentCombo.push(scheme);
+                search(index + 1, currentCombo);
+                currentCombo.pop();
+            }
+        }
+
+        function checkConflict(existing, newScheme) {
+            const newTimes = [];
+            newScheme.components.forEach(comp => {
+                comp.times.forEach(t => {
+                    if (typeof t.startMin === 'number' && typeof t.endMin === 'number') {
+                        newTimes.push({
+                            ...t,
+                            courseLabel: newScheme.courseCode + ' ' + comp.label
+                        });
+                    }
+                });
+            });
+            const existingTimes = [];
+            existing.forEach(scheme => {
+                scheme.components.forEach(comp => {
+                    comp.times.forEach(t => {
+                        if (typeof t.startMin === 'number' && typeof t.endMin === 'number') {
+                            existingTimes.push({
+                                ...t,
+                                courseLabel: scheme.courseCode + ' ' + comp.label
+                            });
+                        }
+                    });
+                });
+            });
+            for (let nt of newTimes) {
+                for (let et of existingTimes) {
+                    if (nt.day === et.day && nt.startMin < et.endMin && et.startMin < nt.endMin) {
+                        return true;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function scoreCombo(combo) {
+            const allTimes = [];
+            combo.forEach(scheme => {
+                scheme.components.forEach(comp => {
+                    comp.times.forEach(t => {
+                        if (typeof t.startMin === 'number' && typeof t.endMin === 'number') {
+                            allTimes.push(t);
+                        }
+                    });
+                });
+            });
+            if (allTimes.length === 0) return Infinity;
+            const has830 = allTimes.some(t => t.startMin === 8 * 60 + 30);
+            if (optNo830.checked && has830) return Infinity;
+            const fridayCount = allTimes.filter(t => t.day === 'Fri').length;
+            const dayGroups = {};
+            allTimes.forEach(t => {
+                if (!dayGroups[t.day]) dayGroups[t.day] = [];
+                dayGroups[t.day].push(t);
+            });
+            let gapPenalty = 0;
+            for (const day in dayGroups) {
+                const times = dayGroups[day];
+                const starts = times.map(t => t.startMin);
+                const ends = times.map(t => t.endMin);
+                const first = Math.min(...starts);
+                const last = Math.max(...ends);
+                const gapHours = (last - first) / 60;
+                if (gapHours >= 6) gapPenalty += gapHours;
+            }
+            let score = 0;
+            if (optMinFriday.checked) score += fridayCount * 10;
+            if (optMinGap.checked) score += gapPenalty * 1;
+            if (!optMinFriday.checked && !optMinGap.checked) {
+                score = allTimes.reduce((sum, t) => sum + (t.endMin - t.startMin), 0);
+            }
+            return score;
+        }
+
+        search(0, []);
+
+        // 如果沒有有效組合
+        if (validCombos.length === 0) {
+            resultArea.innerHTML = `<div class="no-result">😅 找不到不衝突的組合，請調整選擇。</div>`;
+            btnNextScheme.style.display = 'none';
+            return;
+        }
+
+        // 按分數排序
+        validCombos.sort((a, b) => a.score - b.score);
+
+        // ----- 去重：跳過時間表完全相同的方案 -----
+        const uniqueCombos = [];
+        const seenFingerprints = new Set();
+
+        for (let item of validCombos) {
+            // 生成該方案的「時間指紋」：所有課程的 (星期, 開始分鐘, 結束分鐘) 排序後的 JSON 字串
+            const combo = item.combo;
+            const timeSegments = [];
+            combo.forEach(scheme => {
+                scheme.components.forEach(comp => {
+                    comp.times.forEach(t => {
+                        if (typeof t.startMin === 'number' && typeof t.endMin === 'number') {
+                            timeSegments.push(`${t.day}|${t.startMin}|${t.endMin}`);
+                        }
+                    });
+                });
+            });
+            // 排序後轉為字串，確保順序不影響指紋
+            timeSegments.sort();
+            const fingerprint = timeSegments.join(';');
+
+            if (!seenFingerprints.has(fingerprint)) {
+                seenFingerprints.add(fingerprint);
+                uniqueCombos.push(item);
+            }
+        }
+
+        // 取前 5 個不重複的方案
+        const topCombos = uniqueCombos.slice(0, 5);
+
+        // 儲存到全域變數
+        allSolutions = topCombos.map(item => item.combo);
+        currentSolutionIndex = 0;
+
+        // 顯示第一個方案（最佳）
+        displaySolution(0);
+
+        // 顯示「下一個方案」按鈕
+        if (topCombos.length === 0) {
+            btnNextScheme.style.display = 'none';
+        } else if (topCombos.length === 1) {
+            btnNextScheme.style.display = 'inline-block';
+            btnNextScheme.disabled = true;
+            btnNextScheme.textContent = '沒有更好的方案了...';
+        } else {
+            btnNextScheme.style.display = 'inline-block';
+            btnNextScheme.disabled = false;
+            btnNextScheme.textContent = `▶ 下一個方案 (1/${topCombos.length})`;
+        }
+    } catch (e) {
+        resultArea.innerHTML = `<div class="error-msg">⚠️ 發生錯誤：${e.message}\n\n${e.stack}</div>`;
+        console.error(e);
+        btnNextScheme.style.display = 'none';
+    }
+}
+
+// ----- 顯示指定索引的方案 -----
+function displaySolution(index) {
+    if (!allSolutions || allSolutions.length === 0 || index >= allSolutions.length) return;
+
+    const bestCombo = allSolutions[index];
+    currentSolutionIndex = index;
+
+    // 更新按鈕文字
+    const total = allSolutions.length;  // <-- 只有這一個
+    if (total === 1) {
+        btnNextScheme.textContent = '沒有更好的方案了...';
+        btnNextScheme.disabled = true;
+    } else {
+        btnNextScheme.textContent = `▶ 下一個方案 (${index + 1}/${total})`;
+        if (index >= total - 1) {
+            btnNextScheme.disabled = true;
+        } else {
+            btnNextScheme.disabled = false;
+        }
+    }
+
+    // ----- 收集課程時間（加入去重邏輯）-----
+    const allTimes = [];
+    const timeMap = {}; // key: "courseCode|day|startMin|endMin"  value: { index, isMain }
+    const mainTypes = ['LEC', 'CLW', 'WKS', 'ASB', 'PRJ'];
+
+    bestCombo.forEach(scheme => {
+        scheme.components.forEach(comp => {
+            comp.times.forEach(t => {
+                if (typeof t.startMin === 'number' && typeof t.endMin === 'number') {
+                    const key = `${scheme.courseCode}|${t.day}|${t.startMin}|${t.endMin}`;
+                    const isMain = mainTypes.includes(comp.type);
+                    if (timeMap[key] !== undefined) {
+                        const existing = timeMap[key];
+                        if (isMain && !existing.isMain) {
+                            allTimes[existing.index] = {
+                                ...t,
+                                courseCode: scheme.courseCode,
+                                label: comp.label,
+                                location: t.location || '',
+                                instructor: t.instructor || ''
+                            };
+                            existing.isMain = true;
+                        }
+                    } else {
+                        const idx = allTimes.length;
+                        allTimes.push({
+                            ...t,
+                            courseCode: scheme.courseCode,
+                            label: comp.label,
+                            location: t.location || '',
+                            instructor: t.instructor || ''
+                        });
+                        timeMap[key] = { index: idx, isMain };
+                    }
+                }
+            });
+        });
+    });
+
+    if (allTimes.length === 0) {
+        resultArea.innerHTML = `<div class="no-result">沒有有效的課程時間。</div>`;
+        return;
+    }
+
+    const days = ['Mo', 'Tu', 'We', 'Th', 'Fr'];
+    const GRANULARITY = 15;
+    let globalMin = Infinity, globalMax = -Infinity;
+    allTimes.forEach(t => {
+        if (t.startMin < globalMin) globalMin = t.startMin;
+        if (t.endMin > globalMax) globalMax = t.endMin;
+    });
+    const startSlot = Math.floor(globalMin / GRANULARITY) * GRANULARITY;
+    const endSlot = Math.ceil(globalMax / GRANULARITY) * GRANULARITY;
+    const totalSlots = (endSlot - startSlot) / GRANULARITY;
+
+    const timeLabels = [];
+    for (let i = 0; i <= totalSlots; i++) {
+        const t = startSlot + i * GRANULARITY;
+        const h = Math.floor(t / 60);
+        const m = t % 60;
+        timeLabels.push(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`);
+    }
+
+    const grid = {};
+    days.forEach(d => grid[d] = {});
+    allTimes.forEach(t => {
+        const d = t.day;
+        if (!days.includes(d)) return;
+        const startIdx = Math.floor((t.startMin - startSlot) / GRANULARITY);
+        const endIdx = Math.floor((t.endMin - startSlot) / GRANULARITY);
+        for (let i = startIdx; i < endIdx; i++) {
+            if (!grid[d][i]) grid[d][i] = [];
+            const existing = grid[d][i].find(item =>
+                item.courseCode === t.courseCode && item.label === t.label
+            );
+            if (!existing) {
+                grid[d][i].push({
+                    courseCode: t.courseCode,
+                    label: t.label,
+                    location: t.location,
+                    instructor: t.instructor,
+                    startMin: t.startMin,
+                    endMin: t.endMin
+                });
+            }
+        }
+    });
+
+    const dayPatterns = {};
+    days.forEach(day => {
+        dayPatterns[day] = new Array(totalSlots).fill(false);
+        for (let i = 0; i < totalSlots; i++) {
+            if (grid[day] && grid[day][i] && grid[day][i].length > 0) {
+                dayPatterns[day][i] = true;
+            }
+        }
+    });
+
+    const groups = [];
+    let start = 0;
+    while (start < totalSlots) {
+        const currentPattern = days.map(day => dayPatterns[day][start]);
+        let end = start;
+        while (end + 1 < totalSlots) {
+            const nextPattern = days.map(day => dayPatterns[day][end + 1]);
+            let same = true;
+            for (let d = 0; d < days.length; d++) {
+                if (currentPattern[d] !== nextPattern[d]) { same = false; break; }
+            }
+            if (!same) break;
+            end++;
+        }
+        const allEmpty = currentPattern.every(v => v === false);
+        if (allEmpty) {
+            groups.push({ start, end, pattern: currentPattern, isEmpty: true });
+        } else {
+            groups.push({ start, end, pattern: currentPattern, isEmpty: false });
+        }
+        start = end + 1;
+    }
+
+    const GAP_THRESHOLD = 60;
+    const mergedGroups = [];
+    let tempStart = null, tempEnd = null, tempPattern = null;
+    for (let g of groups) {
+        if (g.isEmpty) {
+            if (tempStart === null) {
+                tempStart = g.start;
+                tempEnd = g.end;
+                tempPattern = g.pattern;
+            } else {
+                tempEnd = g.end;
+            }
+        } else {
+            if (tempStart !== null) {
+                const duration = (tempEnd - tempStart + 1) * GRANULARITY;
+                if (duration >= GAP_THRESHOLD) {
+                    mergedGroups.push({ start: tempStart, end: tempEnd, pattern: tempPattern, isEmpty: true });
+                }
+                tempStart = null; tempEnd = null; tempPattern = null;
+            }
+            mergedGroups.push(g);
+        }
+    }
+    if (tempStart !== null) {
+        const duration = (tempEnd - tempStart + 1) * GRANULARITY;
+        if (duration >= GAP_THRESHOLD) {
+            mergedGroups.push({ start: tempStart, end: tempEnd, pattern: tempPattern, isEmpty: true });
+        }
+    }
+
+    // ----- 開始生成表格 -----
+    let tableHtml = `<table class="timetable"><thead><tr><th class="time-col"Time</th>`;
+    days.forEach(d => tableHtml += `<th>${d}</th>`);
+    tableHtml += `</tr></thead><tbody>`;
+
+    const prevRowKey = {};
+    days.forEach(d => prevRowKey[d] = null);
+
+    for (let g of mergedGroups) {
+        const timeStr = timeLabels[g.start] + ' - ' + timeLabels[g.end + 1];
+        if (g.isEmpty) {
+            tableHtml += `<tr class="empty-gap-row"><td class="time-col" style="color: #94a3b8; font-size: 0.7rem; padding: 2px 0;">${timeStr}</td>`;
+            days.forEach(() => {
+                tableHtml += `<td style="background-color: transparent; padding: 2px 0; color: #cbd5e1; font-size: 0.6rem; text-align: center;">…</td>`;
+            });
+            tableHtml += `</tr>`;
+            days.forEach(d => prevRowKey[d] = null);
+        } else {
+            // ----- 檢查該行是否「只有顏色沒有文字」-----
+            const rowHasText = {};
+            days.forEach((day, idx) => {
+                const hasCourseInDay = g.pattern[idx];
+                let firstItem = null;
+                if (hasCourseInDay) {
+                    for (let i = g.start; i <= g.end; i++) {
+                        const items = grid[day] && grid[day][i];
+                        if (items && items.length > 0) {
+                            firstItem = items[0];
+                            break;
+                        }
+                    }
+                }
+                if (firstItem) {
+                    const courseKey = firstItem.courseCode + '||' + firstItem.label;
+                    if (prevRowKey[day] === courseKey) {
+                        rowHasText[day] = false;
+                    } else {
+                        rowHasText[day] = true;
+                    }
+                } else {
+                    rowHasText[day] = false;
+                }
+            });
+
+            // 如果這一行完全沒有文字（所有天都是 false），則歸類為「只有顏色」
+            const isOnlyColorRow = days.every(day => rowHasText[day] === false);
+
+            // 開始生成行
+            if (isOnlyColorRow) {
+                // 壓縮行：時間軸加粗顯示，高度略增
+                tableHtml += `<tr class="color-only-row"><td class="time-col" style="color: #94a3b8; font-size: 0.6rem; padding: 0 2px; line-height: 1; font-weight: bold;">${timeStr}</td>`;
+            } else {
+                tableHtml += `<tr><td class="time-col">${timeStr}</td>`;
+            }
+
+            days.forEach((day, idx) => {
+                const hasCourseInDay = g.pattern[idx];
+                let cellContent = '';
+                let bgColor = 'transparent';
+                let tooltip = '';
+                let courseKey = null;
+                if (hasCourseInDay) {
+                    let firstItem = null;
+                    for (let i = g.start; i <= g.end; i++) {
+                        const items = grid[day] && grid[day][i];
+                        if (items && items.length > 0) {
+                            firstItem = items[0];
+                            break;
+                        }
+                    }
+                    if (firstItem) {
+                        courseKey = firstItem.courseCode + '||' + firstItem.label;
+                        bgColor = getColor(firstItem.courseCode);
+                        const locationDisplay = firstItem.location || '無地點';
+                        const instructorDisplay = firstItem.instructor || '無講師資訊';
+                        tooltip = `地點：${locationDisplay} | 講師：${instructorDisplay}`;
+                        if (prevRowKey[day] === courseKey) {
+                            // 只有顏色，沒有文字（極窄）
+                            cellContent = `<div class="cell-course" style="background-color: ${bgColor}; min-height: 4px; height: 4px; padding: 0;">&nbsp;</div>`;
+                        } else {
+                            cellContent = `<div class="cell-course" style="background-color: ${bgColor};">
+                                <span class="code">${firstItem.courseCode} ${firstItem.label}</span>
+                                <div class="detail">${locationDisplay}</div>
+                                <div class="detail" style="font-size: 0.65rem; color: #1e40af;">${formatTime(firstItem.startMin)} - ${formatTime(firstItem.endMin)}</div>
+                            </div>`;
+                        }
+                        prevRowKey[day] = courseKey;
+                    } else {
+                        prevRowKey[day] = null;
+                    }
+                } else {
+                    prevRowKey[day] = null;
+                }
+                tableHtml += `<td style="background-color: ${bgColor};" title="${tooltip}">${cellContent}</td>`;
+            });
+            tableHtml += `</tr>`;
+        }
+    }
+
+    tableHtml += `</tbody></table>`;
+
+    const styleTag = `<style>
+        .empty-gap-row td {
+            padding: 2px 0 !important;
+            height: 16px;
+            line-height: 16px;
+            border-color: #e9edf2;
+            background-color: #f8fafc !important;
+        }
+        .empty-gap-row .time-col {
+            font-size: 0.65rem;
+            color: #94a3b8;
+        }
+        .color-only-row td {
+            padding: 0 0.3rem !important;
+            height: 14px !important;
+            line-height: 14px !important;
+            min-height: 10px !important;
+            border-color: #e2e8f0;
+        }
+        .color-only-row .time-col {
+            font-size: 0.6rem !important;
+            color: #94a3b8;
+            padding: 0 2px !important;
+            background-color: #f8fafc;
+            font-weight: bold;
+        }
+        .color-only-row td .cell-course {
+            min-height: 4px !important;
+            height: 4px !important;
+            padding: 0 !important;
+        }
+        .timetable td[title] {
+            cursor: help;
+        }
+    </style>`;
+    tableHtml = styleTag + tableHtml;
+
+    // ----- 課程明細清單 -----
+    const selectedList = bestCombo.map(scheme => {
+        const comps = scheme.components.map(comp => {
+            const times = comp.times.map(t =>
+                `${t.day} ${formatTime(t.startMin)}-${formatTime(t.endMin)}`
+            ).join('; ');
+            return `${comp.label} (${times})`;
+        }).join(', ');
+        return `<li><strong>${scheme.courseCode}</strong>：${comps}</li>`;
+    }).join('');
+
+    const listHtml = `<div style="margin-top: 1.5rem; padding: 1rem; background: #f8fafc; border-radius: 8px; border-left: 4px solid #3b82f6;">
+        <h4 style="margin-bottom: 0.5rem; font-weight: 600;">📋 已選課程明細</h4>
+        <ul style="list-style: none; padding: 0; font-size: 0.85rem; line-height: 1.6;">
+            ${selectedList}
+        </ul>
+    </div>`;
+
+    resultArea.innerHTML = tableHtml + listHtml;
+
+    // 顯示下載按鈕
+    const btnDownload = document.getElementById('btnDownload');
+    if (allTimes.length > 0) {
+        btnDownload.style.display = 'inline-block';
+        btnDownload.disabled = false;
+    } else {
+        btnDownload.style.display = 'none';
+    }
+}
+
+document.getElementById('clearAllBtn').addEventListener('click', function() {
+    if (confirm('確定要清空所有勾選嗎？')) {
+        // 重置所有課程狀態
+        allCourses.forEach(course => {
+            const state = courseState[course.code];
+            state.mainChecked = false;
+            state.selected = {};
+            state.expanded = false;
+        });
+        scheduleRender();
+        
+        // 清空結果區域
+        resultArea.innerHTML = `<div class="no-result">已清空所有選擇</div>`;
+        
+        // 隱藏下載按鈕
+        document.getElementById('btnDownload').style.display = 'none';
+        
+        // ----- 清空方案緩存，隱藏「下一個方案」按鈕 -----
+        allSolutions = [];
+        currentSolutionIndex = 0;
+        btnNextScheme.style.display = 'none';
+        btnNextScheme.disabled = true;
+        
+    }
+});
+        
+// ----- 書院下拉選單變更時，重設 Assembly 狀態並重繪 -----
+document.getElementById('collegeSelect').addEventListener('change', function() {
+    // 重置所有 Assembly 課程的狀態
+    allCourses.forEach(course => {
+        if (assemblyCourseCodes.includes(course.code)) {
+            const state = courseState[course.code];
+            state.mainChecked = false;
+            state.selected = {};
+        }
+    });
+    scheduleRender();
+});
+
+// ----- 「隱藏週會」變更時，重設 Assembly 狀態並重繪 -----
+document.getElementById('optHideAssembly').addEventListener('change', function() {
+    allCourses.forEach(course => {
+        if (assemblyCourseCodes.includes(course.code)) {
+            const state = courseState[course.code];
+            state.mainChecked = false;
+            state.selected = {};
+        }
+    });
+    scheduleRender();
+});
+
+btnGenerate.addEventListener('click', generateTimetable);
+
+// ----- 「下一個方案」按鈕點擊事件 -----
+document.getElementById('btnNextScheme').addEventListener('click', function() {
+    // 如果沒有方案或方案清空，直接返回
+    if (!allSolutions || allSolutions.length === 0) return;
+
+    const nextIndex = currentSolutionIndex + 1;
+    if (nextIndex < allSolutions.length) {
+        displaySolution(nextIndex); // 切換到下一個方案
+    } else {
+        // 理論上按鈕應該早已被 disable，但以防萬一
+        this.disabled = true;
+    }
+});
+
+// ----- 下載時間表圖片（手機友善版） -----
+document.getElementById('btnDownload').addEventListener('click', function() {
+    const resultArea = document.getElementById('resultArea');
+    const table = resultArea.querySelector('.timetable');
+    if (!table) {
+        alert('請先生成時間表再下載！');
+        return;
+    }
+
+    const btn = this;
+    btn.textContent = '⏳ 圖片生成中...';
+    btn.disabled = true;
+
+    // 1. 深層複製表格
+    const clone = table.cloneNode(true);
+
+    // 2. 建立隱藏容器（寬度固定為電腦版尺寸）
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'absolute';
+    wrapper.style.left = '-9999px';
+    wrapper.style.top = '0';
+    wrapper.style.width = '888px';          // 電腦版寬度
+    wrapper.style.backgroundColor = '#ffffff';
+    wrapper.style.padding = '20px';
+    wrapper.style.boxSizing = 'border-box';
+
+    // 3. 將複製表格放入容器，並強制覆蓋手機樣式
+    clone.style.width = '100%';
+    clone.style.fontSize = '14px';            // 固定字體大小
+    clone.style.borderCollapse = 'collapse';
+    // 若表格內有 `white-space: nowrap` 等，可保持原樣，但我們可以確保文字不換行
+    // 針對 td, th 增加內聯樣式（可選）
+    clone.querySelectorAll('td, th').forEach(cell => {
+        cell.style.whiteSpace = 'nowrap';
+        cell.style.padding = '8px 12px';
+        cell.style.fontSize = '14px';
+    });
+
+    wrapper.appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    // 4. 拍攝隱藏容器（只拍表格，但容器內只有表格，所以效果等同）
+    html2canvas(wrapper, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        // 寬度由 wrapper 決定，不需額外設定
+    }).then(canvas => {
+        // 建立下載連結
+        const link = document.createElement('a');
+        link.download = `timetable_${new Date().toISOString().slice(0,10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        // 5. 清理隱藏容器
+        document.body.removeChild(wrapper);
+
+        // 恢復按鈕
+        btn.textContent = '📥儲存圖片';
+        btn.disabled = false;
+    }).catch(err => {
+        console.error('下載失敗:', err);
+        alert('下載失敗，請檢查 Console 錯誤訊息。');
+        // 即使失敗也要清理
+        if (wrapper.parentNode) {
+            document.body.removeChild(wrapper);
+        }
+        btn.textContent = '📥儲存圖片';
+        btn.disabled = false;
+    });
+});
+</script>
+</body>
+</html>
